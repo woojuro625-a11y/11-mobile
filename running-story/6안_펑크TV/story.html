@@ -142,7 +142,7 @@ function eggState(t){const bt=(t-BT[0])/BPER,ph=((bt%1)+1)%1;const nod=Math.pow(
   else if(t<T3){const sw=Math.sin(2*Math.PI*(t-T2)/(BPER*2));o.hipR=o.hipL=-84;o.kneeR=84+22*sw;o.kneeL=84-22*sw;o.head=4+10*nod;o.headTilt=6*Math.sin(t*2);o.shR=[-20,0,20];o.shL=[-20,0,-20];o.elR=o.elL=-40;o.headTurn=-14}
   else if(t<T4){const j=P(t,SPRINT_LAND,SPRINT_LAND+.5);o.head=6+10*nod;o.headTurn=-24;o.shR=[-60,0,10];o.shL=[-60,0,-10];o.elR=o.elL=-60;
     if(t>=SPRINT_LAND){const w=Math.sin(Math.PI*j);o.shR=[-15,0,lerp(10,-80,eo3(clamp(j*2)))];o.shL=[-15,0,lerp(-10,80,eo3(clamp(j*2)))];o.elR=o.elL=-10;o.head=-8;o.headTurn=0;o.bob=.1*w}}
-  else{const s2=Math.sin(2*Math.PI*(t-T4)/BPER);o.yaw=-75;o.hipR=-26*s2;o.hipL=26*s2;o.kneeR=12+30*Math.max(0,s2);o.kneeL=12+30*Math.max(0,-s2);o.shR=[22*s2,0,26];o.shL=[-22*s2,0,-26];o.elR=o.elL=-24;o.bob=-.02*Math.abs(s2);o.head=4+6*nod}
+  else{const s2=Math.sin(2*Math.PI*(t-T4)/BPER);o.yaw=75;o.hipR=-26*s2;o.hipL=26*s2;o.kneeR=12+30*Math.max(0,s2);o.kneeL=12+30*Math.max(0,-s2);o.shR=[22*s2,0,26];o.shL=[-22*s2,0,-26];o.elR=o.elL=-24;o.bob=-.02*Math.abs(s2);o.head=4+6*nod}
   return o}
 function egg(t,which){if(!DR)return;const [gw,gh]=DR.size;
   if(which==='tv'){const up=eo3(P(t,T1+BPER*2,T1+BPER*3))*(1-eio3(P(t,T2-BPER*.8,T2-.05)));dancer(t,860,404+lerp(330,105,up),.5)}
