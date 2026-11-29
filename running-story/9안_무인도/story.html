@@ -7,7 +7,7 @@
 <script src="drums.js"></script>
 <script src="bass.js"></script>
 <script src="memo_emphasis.js"></script>
-<script src="lib/three147.min.js"></script><script src="lib/GLTFLoader.js"></script><script src="lib/starrunner_glb.js"></script><script src="lib/starrunner.js"></script><script src="island3d.js"></script>
+<script src="lib/three147.min.js"></script><script src="lib/GLTFLoader.js"></script><script src="lib/starrunner_glb.js"></script><script src="lib/starrunner.js"></script><script src="starrunner_motions.js"></script><script src="island3d.js"></script>
 </head><body>
 <canvas id="c" width="1080" height="1920"></canvas>
 <script>
@@ -137,47 +137,68 @@ function scroll(x,y,w,h,p){ctx.save();ctx.globalAlpha*=p;ctx.shadowColor='rgba(6
 
 // ---------- Star Runner the castaway in a straw hat (live 3D). Relaxed arms down; shades his eyes and scans the sea, sways to the groove, waves;
 // the hero of the opening and the ending; in the data pages he only strolls along the waterline at the bottom leaving footprints (an easter egg)
-const DPX=330;let DR=null,GLC=null;
-const DEF={bob:0,squash:1,lean:0,yaw:0,roll:0,head:0,headTurn:0,headTilt:0,shR:[0,0,28],shL:[0,0,-28],elR:-14,elL:-14,hipR:0,kneeR:0,hipL:0,kneeL:0,azim:.18};
-function mixPose(a,b,w){const o={};for(const k in DEF){const x=a[k]??DEF[k],y=b[k]??DEF[k];o[k]=Array.isArray(x)?x.map((v,i)=>lerp(v,y[i],w)):lerp(x,y,w)}return o}
-function movePose(mv,t){const e=clamp(.5+loudAt(t)*2,0,1);const bt=(t-BT[0])/BPER,ph=((bt%1)+1)%1;const dip=.5+.5*Math.cos(2*Math.PI*ph);const sw=Math.sin(Math.PI*bt);const br=Math.sin(t*1.9);
-  const o={...DEF,bob:-.02*e*dip+.006*br,head:3+5*e*dip,roll:2*sw*e,headTilt:3*sw,shR:[2*br,0,28],shL:[-2*br,0,-28]};
-  if(mv==='idle'){o.roll=3*Math.sin(t*.8);o.yaw=6*Math.sin(t*.5);o.kneeR=6*Math.max(0,Math.sin(t*.8));o.kneeL=6*Math.max(0,-Math.sin(t*.8));o.headTurn=12*Math.sin(t*.6)}          // shifting his weight, looking around
-  if(mv==='look'){o.shR=[-128,0,-18];o.elR=-62;o.headTurn=-30+14*Math.sin(t*.9);o.yaw=-14;o.head=-4;o.roll=-2}                                         // shading his eyes, scanning the sea
-  if(mv==='sway'){o.shR=[-12*sw,0,26];o.shL=[12*sw,0,-26];o.yaw=8*sw;o.kneeR=8*Math.max(0,sw);o.kneeL=8*Math.max(0,-sw)}
-  if(mv==='wave'){o.shR=[-15,0,-100];o.elR=-40+30*Math.sin(t*9);o.headTilt=8;o.yaw=6}
-  if(mv==='stretch'){const q=.5-.5*Math.cos(Math.PI*2*clamp((t%4)/4));o.shR=[-10,0,lerp(28,-78,q)];o.shL=[-10,0,lerp(-28,78,q)];o.elR=o.elL=-10;o.lean=-6*q;o.head=-10*q}   // a big lazy stretch (arms to the sides)
-  if(mv==='snap'){const c=Math.pow(Math.max(0,Math.cos(Math.PI*(bt-1))),10);o.shR=[-50,0,-6];o.elR=-95-12*c;o.head+=5*c;o.headTurn=8}
-  if(mv==='shuffle'){const q=Math.sin(2*Math.PI*bt);o.roll=-4*q;o.kneeR=12+10*q;o.kneeL=12-10*q;o.shR=[-18,0,24+8*q];o.shL=[-18,0,-24+8*q];o.elR=o.elL=-50;o.yaw=10*Math.sin(Math.PI*bt/2)}
+const DPX=330;let DR=null,GLC=null,LAST={tip:null};
+// Star Runner the castaway: straw hat, shell necklace, motions from the shared Star Runner motion library (SRM). Arms rest down by default.
+// opening: fishing at the water's edge (wait, a bite, reels in a fish, shows it off) / data pages: walks the waterline carrying a spear, stops to spear a fish,
+// later crouches for a shell / ending: sits by a small campfire, roasts the fish on a stick, eats it, waves goodbye
+const merge=(base,arms,keys=['Shoulder.R','Elbow.R','Shoulder.L','Elbow.L','Head'])=>{const o={...base,joints:{...base.joints}};keys.forEach(k=>{if(arms.joints[k])o.joints[k]=arms.joints[k]});return o};
+const B0=BT[0];
+const BITE=1.55,REEL0=1.85,REEL1=2.7;
+function introState(t){const L=(st,props)=>({...SRM.mirror(st),props:{...props,hand:'L'}});                 // he faces left, toward the sea: mirrored poses, the rod in the left hand
+  return SRM.seq(t,[[0,(u,tt)=>L(SRM.fish(tt),{rod:true})],[BITE,(u,tt)=>L(SRM.fish(tt,{bite:Math.sin(Math.PI*clamp(u/.3))}),{rod:true})],
+    [REEL0,(u)=>L(SRM.reel(clamp(u/(REEL1-REEL0))),{rod:true})],[REEL1,(u,tt)=>({...SRM.holdUp(tt,{yaw:-10}),props:{hold:true,wig:tt*14}})],
+    [4.1,(u,tt)=>({...merge(SRM.sway(tt,{yaw:-6}),SRM.holdUp(tt),['Shoulder.R','Elbow.R']),props:{hold:true,wig:tt*10}})]],.3)}
+const SIT=T5+BPER*1.4,EAT=DB[8]+BPER*.6,ECX=400,FIREX=ECX+167;   // the fire sits under the fish on the stick (the stick's tip is ~101 px right of him when he roasts)
+function endState(t){const sitR=(tt)=>{const o=merge(SRM.sit(tt,{yaw:85}),SRM.roast(tt));o.yaw=85;return o};
+  const sitE=(tt)=>{const o=merge(SRM.sit(tt,{yaw:75}),SRM.roast(tt));o.yaw=75;const b=Math.pow(Math.max(0,Math.sin(Math.PI*2*tt*.8)),3);   // side view: lifts the fish up to the visor for a bite, lowers it, chews (head nods)
+    o.joints['Shoulder.R']=[-82-38*b,0,-10];o.joints['Elbow.R']=[-40-55*b,0,0];o.joints['Head']=[4+10*b,0,0];return o};
+  let o=SRM.seq(t,[[T5,(u,tt)=>({...SRM.wave(u),props:{}})],[SIT,(u,tt)=>({...sitR(tt),props:{skewer:true,turn:tt*1.3}})],
+    [EAT,(u,tt)=>({...sitE(tt),props:{skewer:true,bitten:clamp(u/2.6)}})],[OUTRO-.9,(u,tt)=>({...SRM.sit(tt,{yaw:20}),props:{}})]],.5);
+  if(t>OUTRO){const wv=P(t,OUTRO,OUTRO+.4);if(wv>0){o.joints['Shoulder.R']=[-15,0,lerp(28,-95,eo3(wv))];o.joints['Elbow.R']=[-40+30*Math.sin((t-OUTRO)*9),0,0];o.joints['Head']=[-4,0,8*wv]}}
   return o}
-const INTRO_MV=[[0,'idle'],[1.2,'look'],[2.9,'wave'],[4.0,'sway']];
-const END_MV=[[T5,'wave'],[T5+BPER*1.6,'sway'],[DB[7],'stretch'],[DB[7]+BPER*2.6,'snap'],[DB[8]+BPER,'look'],[DB[9],'shuffle'],[DB[9]+BPER*2.5,'idle'],[DB[10],'sway']];
-function seqPose(t,seq){let i=0;seq.forEach(([s],k)=>{if(t>=s)i=k});let o=movePose(seq[i][1],t);if(i>0){const w=eio3(P(t,seq[i][0],seq[i][0]+.5));if(w<1)o=mixPose(movePose(seq[i-1][1],t),o,w)}return o}
-function heroState(t){let o=t<T1?seqPose(t,INTRO_MV):seqPose(t,END_MV);
-  if(t>OUTRO){const u=P(t,OUTRO,OUTRO+.5);o=mixPose(o,{...DEF,head:-4},u);const wv=P(t,OUTRO+.3,OUTRO+.7);if(wv>0){o.shR=[-15,0,lerp(28,-95,eo3(wv))];o.elR=-40+30*Math.sin((t-OUTRO)*9);o.headTilt=8*wv}}
-  return o}
-const STRIDE=62,WALK_V=STRIDE/BPER;                                          // one step per beat, 62 px a step at this size
-const STOPS=[[T2+BPER*2.2,BPER*2.6,'shell'],[T4-BPER*.4,BPER*2.8,'gaze']];      // [start, duration, what he does]
+function heroState(t){return t<T1?introState(t):endState(t)}
+// the stroll through the data pages: walks to the right along the waterline, one step per beat, feet in step with the distance; two stops
+const STRIDE=62,WALK_V=STRIDE/BPER;
+const STOPS=[[T2+BPER*2.2,BPER*3.2,'spear'],[T4+BPER*.3,BPER*2.6,'shell']];
 function strollAt(t){let x=-60,mode='walk',u=0;let tt=T1;for(const [s0,d,m] of STOPS){if(t<s0){x+=(t-tt)*WALK_V;return{x,mode,u}}x+=(s0-tt)*WALK_V;if(t<s0+d)return{x,mode:m,u:(t-s0)/d};tt=s0+d}x+=(t-tt)*WALK_V;return{x,mode,u}}
-function walkState(t){const st=strollAt(t);const ph=st.x/STRIDE*Math.PI;const s2=Math.sin(ph);const o={...DEF,yaw:78,hipR:-26*s2,hipL:26*s2,kneeR:8+30*Math.max(0,s2),kneeL:8+30*Math.max(0,-s2),
-    shR:[24*s2,0,24],shL:[-24*s2,0,-24],elR:-24,elL:-24,bob:-.022*Math.abs(Math.cos(ph)),head:3+3*Math.abs(Math.cos(ph)),headTurn:6*Math.sin(t*.7)};
-  if(st.mode!=='walk'){const w=Math.sin(Math.PI*clamp(st.u*1.15));                                          // ease in and out of the stop
-    const pose=st.mode==='shell'?{...DEF,yaw:30,lean:24,kneeR:46,kneeL:46,hipR:-30,hipL:-30,bob:-.12,shR:[-70,0,-10],elR:-20,shL:[-20,0,-24],head:18,headTurn:0}
-      :{...DEF,yaw:10,shR:[-128,0,-18],elR:-62,headTurn:-26+16*Math.sin(t*1.1),head:-4,roll:2*Math.sin(t*1.5)};
-    return mixPose(o,pose,eio3(w))}
+const gotFish=t=>t>STOPS[0][0]+BPER*2.2;
+function walkState(t){const st=strollAt(t);const fishOn=gotFish(t);
+  let o=SRM.walk(st.x/STRIDE*.42,{yaw:80});o.joints['Shoulder.R']=[-38,0,12];o.joints['Elbow.R']=[-70,0,0];o.props={spear:true,spearFish:fishOn};   // carries the spear forward-up
+  if(st.mode!=='walk'){const w=eio3(Math.sin(Math.PI*clamp(st.u*1.12)));let pose;
+    if(st.mode==='spear'){pose={...SRM.spear(clamp((st.u-.1)/.75),{yaw:20}),props:{spear:true,spearDown:st.u>.18&&st.u<.78,spearFish:st.u>.62}}}
+    else{pose={...SRM.mirror(SRM.crouch(st.u)),props:{spear:true,spearFish:true}};pose.joints['Shoulder.R']=[-30,0,16];pose.joints['Elbow.R']=[-60,0,0]}
+    const m=SRM.blend(o,pose,w);m.props=w>.5?pose.props:o.props;return m}
   return o}
-function dancer(t,cx,feetY,sc){if(!DR)return;const [gw,gh]=DR.size;const k=sc*240/DPX;ctx.drawImage(GLC,cx-gw*k/2,feetY-gh*DR.feet*k,gw*k,gh*k)}
+function dancer(t,cx,feetY,sc){if(!DR)return null;const [gw,gh]=DR.size;const k=sc*240/DPX;const x0=cx-gw*k/2,y0=feetY-gh*DR.feet*k;ctx.drawImage(GLC,x0,y0,gw*k,gh*k);
+  return LAST.tip?[x0+LAST.tip[0]*k,y0+LAST.tip[1]*k]:null}
 function stroll(t){const fy=1752;const st=strollAt(t);
-  const n=Math.floor((st.x+60)/(STRIDE/2));for(let k=0;k<n;k++){const xk=-60+k*STRIDE/2;if(xk<-20||xk>st.x-30)continue;const tk=T1+(xk+60)/WALK_V;const age=Math.max(0,t-tk);   // footprints, oldest fade first
+  const n=Math.floor((st.x+60)/(STRIDE/2));for(let k=0;k<n;k++){const xk=-60+k*STRIDE/2;if(xk<-20||xk>st.x-30)continue;const tk=T1+(xk+60)/WALK_V;const age=Math.max(0,t-tk);
     ctx.fillStyle=`rgba(110,80,45,${.3*clamp(1-age/8)})`;ctx.beginPath();ctx.ellipse(xk,fy+4+(k%2?7:-3),9,5,0,0,7);ctx.fill()}
+  if(st.mode==='spear'&&st.u>.45&&st.u<.9){const q=P(st.u,.45,.9);ctx.strokeStyle=`rgba(255,255,255,${.8*(1-q)})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(st.x+18,fy+26,20+60*q,6+16*q,0,0,7);ctx.stroke()}   // a splash ring
   dancer(t,st.x,fy,.32)}
+// a small campfire: logs, flickering flames, rising embers, a warm glow
+function campfire(t,x,y,sc=1){ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);
+  const g=ctx.createRadialGradient(0,-30,0,0,-30,220);g.addColorStop(0,`rgba(255,170,70,${.32+.06*Math.sin(t*11)})`);g.addColorStop(1,'rgba(255,170,70,0)');ctx.fillStyle=g;ctx.fillRect(-220,-250,440,440);
+  ctx.fillStyle='rgba(60,40,25,.45)';ctx.beginPath();ctx.ellipse(0,8,70,14,0,0,7);ctx.fill();
+  [[-.35,'#7A5836'],[.35,'#6B4A2E'],[0,'#8A6440']].forEach(([r,c])=>{ctx.save();ctx.rotate(r);ctx.fillStyle=c;rr(-60,-6,120,14,7);ctx.fill();ctx.strokeStyle='rgba(40,25,15,.5)';ctx.lineWidth=2;ctx.stroke();ctx.restore()});
+  [['#E8532E',44,1],['#F59A2E',32,.82],['#FFE08A',18,.6]].forEach(([c,w,hk],k)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-w,0);
+    for(let i=0;i<=10;i++){const u=i/10,xx=-w+2*w*u;const hgt=(70+30*Math.sin(t*9+i*1.7+k))*hk*Math.sin(Math.PI*u)**.8;ctx.lineTo(xx+6*Math.sin(t*7+i),-hgt)}ctx.lineTo(w,0);ctx.closePath();ctx.fill()});
+  for(let i=0;i<8;i++){const q=((t*.7+i/8)%1);ctx.fillStyle=`rgba(255,200,110,${1-q})`;ctx.beginPath();ctx.arc(14*Math.sin(i*2.1+t*2)+q*20*Math.sin(i),-60-q*170,2.5*(1-q)+1,0,7);ctx.fill()}
+  ctx.restore()}
 
 // ---------- 0 ~ T1: the beach at golden hour: the title in the sky, three photos dropped on the sand like polaroids, Star Runner by his raft scanning the sea, then waving
 function sceneIntro(t){bgBeach(t,{dim:.35});const b=BT;
   rise(t,b[0]+.05,()=>tx('오늘의 러닝',540,170,36,F.hd,C.cream,{al:'center',ls:4,sh:.5}));
   rise(t,b[1],()=>tx(RUN.title,540,330,140,F.hd,C.white,{al:'center',sh:.55}));
   rise(t,b[2],()=>{const w=tw(RUN.memo,42,F.hd)+56;ctx.fillStyle=C.coral;rr(540-w/2,376,w,64,32);ctx.fill();tx(RUN.memo,540,421,42,F.hd,C.white,{al:'center'});tx(S.dateLong,540,494,28,F.kr,C.cream,{al:'center',sh:.5})});
-  dancer(t,330,1225,.55);
+  const tip=dancer(t,330,1225,.55);
+  if(tip&&t<REEL1){const wx=95,wy=1158;const bite=t>=BITE&&t<REEL0?Math.sin(Math.PI*clamp((t-BITE)/.3)):0;const bob=4*Math.sin(t*3.2)+14*bite;
+    const reel=P(t,REEL0,REEL1);const ex=lerp(wx,tip[0],eio3(reel)),ey=lerp(wy+bob,tip[1]+40,eio3(reel))-60*Math.sin(Math.PI*reel);
+    ctx.strokeStyle='rgba(255,250,240,.75)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(tip[0],tip[1]);ctx.quadraticCurveTo((tip[0]+ex)/2,Math.max(tip[1],ey)+40*(1-reel),ex,ey);ctx.stroke();
+    if(reel<=0){ctx.fillStyle='#E5604D';ctx.beginPath();ctx.arc(wx,wy+bob,7,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(wx,wy+bob-4,4,Math.PI,0);ctx.fill();
+      if(bite>0){ctx.strokeStyle=`rgba(255,255,255,${.8*bite})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(wx,wy+6,18+20*(1-bite),5+4*(1-bite),0,0,7);ctx.stroke()}}
+    else{ctx.save();ctx.translate(ex,ey+18);ctx.rotate(Math.PI/2+.4*Math.sin(t*20));ctx.fillStyle='#5B9DB8';ctx.beginPath();ctx.ellipse(0,0,22,10,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(-32,-9);ctx.lineTo(-32,9);ctx.fill();ctx.restore();
+      if(reel<.35){for(let k=0;k<6;k++){const a=k/6*Math.PI-Math.PI;ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(wx+Math.cos(a)*30*reel/.35*2,wy-Math.abs(Math.sin(a))*40*reel/.35,3,0,7);ctx.fill()}}}}
   const PL=[[200,1560,-.12],[540,1600,.03],[880,1560,.12]];
   [0,2,1].forEach(i=>{const im=PHOTOS[i];if(!im)return;const t0=b[3+i]+BPER*.2;if(t<t0)return;const p=eo3(P(t,t0,t0+.35));const [cx,cy,rot]=PL[i];const w=270,h=330;
     ctx.save();ctx.globalAlpha*=clamp(p*2);ctx.translate(cx,cy-30*(1-p));ctx.rotate(rot);ctx.scale(lerp(1.15,1,p),lerp(1.15,1,p));ctx.shadowColor='rgba(50,28,10,.5)';ctx.shadowBlur=24;ctx.shadowOffsetY=12;
@@ -265,8 +286,9 @@ let ML=null;
 function sceneEnd(t){bgBeach(t,{dim:.55});
   rise(t,T5+.05,()=>{tx('오늘의 러닝',72,150,32,F.hd,C.cream,{ls:4,sh:.5});tx(RUN.title,66,280,112,F.hd,C.white,{sh:.55})});
   rise(t,T5+BPER*.6,()=>sign(860,250,240,120,()=>tx('완주',0,20,60,F.hd,C.cream,{al:'center',sh:.4}),{post:false,rot:-.06}));
-  dancer(t,540,880,.8);
+  dancer(t,ECX,895,.8);
   rise(t,T5+BPER*.9,()=>{ctx.save();ctx.shadowColor='rgba(40,20,8,.5)';ctx.shadowBlur=26;ctx.fillStyle='rgba(60,38,20,.72)';rr(50,905,980,300,26);ctx.fill();ctx.restore()});
+  if(t>=SIT-.2)campfire(t,FIREX,898,.78*eo3(P(t,SIT-.2,SIT+.4)));
   const CR=[['총 거리',(TOTD/1000).toFixed(2),'km',C.cream],['달린시간',mmss(TT),'',C.cream],['평균페이스',pace(AVGP),'',C.sun],
     ['평균심박수',String(S.avgHR),'bpm',hrCol(S.avgHR)],['최대심박수',String(S.maxHR),'bpm',hrCol(S.maxHR)],['칼로리',String(S.kcal),'kcal',C.cream]];
   CR.forEach(([l,v,u,c],i)=>{const t0=T5+BPER*(1+.18*i);const col=i%3,row=Math.floor(i/3);const x=96+col*320,y=968+row*136;
@@ -281,7 +303,7 @@ function sceneEnd(t){bgBeach(t,{dim:.55});
 // ---------- timeline: pages change on the bar with a wave washing over the screen and pulling back
 const SCENES=[[0,sceneIntro],[T1,sceneCapture],[T2,sceneSplits],[T3,sceneWave],[T4,sceneZones],[T5,sceneEnd]];
 function render(t){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none';ctx.fillStyle='#E9D7B4';ctx.fillRect(0,0,W,H);
-  if(DR)DR.draw(t<T1||t>=T5?heroState(t):walkState(t));
+  if(DR){const r=DR.draw(t<T1||t>=T5?heroState(t):walkState(t));LAST.tip=r&&r.tip?r.tip:null}
   let k=0;SCENES.forEach(([s],i)=>{if(t>=s)k=i});SCENES[k][1](t);
   SCENES.slice(1).forEach(([s])=>waveWash(t,s));
   const fi=1-P(t,0,.6);if(fi>0){ctx.fillStyle=`rgba(40,20,8,${fi})`;ctx.fillRect(0,0,W,H)}}

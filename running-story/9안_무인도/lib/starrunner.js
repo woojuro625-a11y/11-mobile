@@ -104,7 +104,7 @@
         n.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((e[0] || 0) * D, (e[1] || 0) * D, (e[2] || 0) * D, 'XYZ')));
       }
       if (st.offsets) for (const name in st.offsets) { const n = nodes[KEY(name)]; if (n) n.position.add(new THREE.Vector3(...st.offsets[name])); }
-      yawG.rotation.set((st.lean || 0) * D, (st.yaw || 0) * D, (st.roll || 0) * D);
+      yawG.rotation.order = 'YXZ'; yawG.rotation.set((st.lean || 0) * D, (st.yaw || 0) * D, (st.roll || 0) * D);   // YXZ: lean and roll are in the character's own frame (forward = where he faces)
       yawG.position.y = st.bob || 0;
       const sq = st.squash ?? 1; yawG.scale.set(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6);
     }
