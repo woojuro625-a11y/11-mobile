@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');(async()=>{const br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const pg=await br.newPage({viewport:{width:2000,height:+process.argv[4]||2600}});
+pg.on('pageerror',e=>console.log('ERR',e.message));await pg.goto('file://'+process.argv[2]);await pg.waitForFunction('window.DONE===1',{timeout:120000});await pg.screenshot({path:process.argv[3]});await br.close()})();

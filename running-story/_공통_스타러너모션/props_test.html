@@ -1,0 +1,7 @@
+<!doctype html><html><body style="margin:0;background:#E9D7B4"><canvas id="o" width="2000" height="700"></canvas>
+<script src="lib/three147.min.js"></script><script src="lib/GLTFLoader.js"></script><script src="lib/starrunner_glb.js"></script><script src="lib/starrunner.js"></script><script src="starrunner_motions.js"></script><script src="island3d.js"></script>
+<script>(async()=>{const g=document.createElement('canvas');const H=await Island3D.init(g,{px:200});const o=document.getElementById('o').getContext('2d');
+const sitRoast=(t)=>{const s=SRM.sit(t),r=SRM.roast(t);['Shoulder.R','Elbow.R','Shoulder.L','Elbow.L','Head'].forEach(k=>s.joints[k]=r.joints[k]);s.yaw=r.yaw;return s};
+const P=[SRM.mirror({...SRM.fish(0),props:{rod:true}}),SRM.mirror({...SRM.cast(.25),props:{rod:true}}),SRM.mirror({...SRM.reel(.85),props:{rod:true}}),{...SRM.holdUp(0),props:{hold:true}},
+ {...SRM.spear(.6),props:{spear:true,spearDown:true}},{...SRM.walk(.1),props:{spear:true,spearFish:true}},{...sitRoast(0),props:{skewer:true}},{...SRM.eat(.4),props:{skewer:true,bitten:.5}}];
+P.forEach((st,i)=>{const r=H.draw(st);o.drawImage(g,i*250,0,250,250*g.height/g.width);if(r.tip){o.fillStyle='red';o.beginPath();o.arc(i*250+r.tip[0]*250/g.width,r.tip[1]*250/g.width,5,0,7);o.fill()}});window.DONE=1})()</script></body></html>

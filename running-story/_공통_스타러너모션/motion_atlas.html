@@ -1,0 +1,11 @@
+<!doctype html><html><body style="margin:0;background:#EFE7D6"><canvas id="o" width="2000" height="2600"></canvas>
+<script src="lib/three147.min.js"></script><script src="lib/GLTFLoader.js"></script><script src="lib/starrunner_glb.js"></script><script src="lib/starrunner.js"></script><script src="starrunner_motions.js"></script>
+<script>
+// motion atlas: every SRM motion at 6 phases, for checking poses by eye
+(async()=>{const g=document.createElement('canvas');const sr=await StarRunner.create(g,{style:'toon',outline:.016,antialias:true,pixelRatio:1,frameW:3.4,frameH:3.0,feet:.85});
+const o=document.getElementById('o').getContext('2d');o.font='bold 22px sans-serif';
+const rows=new URLSearchParams(location.search).get('m')?.split(',')||SRM.names;
+const X=(name,k)=>{const u=k/5;switch(name){case'walk':return SRM.walk(u*.84,{yaw:80});case'run':return SRM.run(u*1.5,{yaw:80});case'crawl':return SRM.crawl(u*.6,{yaw:80});
+  case'jump':case'hop':case'bow':case'crouch':case'stretch':case'shrug':case'cast':case'reel':case'spear':return SRM[name](u);default:return SRM[name](u*1.6)}};
+rows.forEach((name,r)=>{o.fillStyle='#3B2A1C';o.fillText(name,10,r*330+30);for(let k=0;k<6;k++){const st=X(name,k);sr.draw(st,{px:110,azim:.25,elev:.1});o.drawImage(g,140+k*310,r*330,300,300*g.height/g.width)}});
+window.DONE=1})()</script></body></html>
