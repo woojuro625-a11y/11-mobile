@@ -27,7 +27,7 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const P=(t,a,b)=>clamp((t-a)/(b-a));
 const eo3=t=>1-Math.pow(1-t,3);
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-const mmss=s=>{s=Math.round(s);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+const mmss=s=>{s=Math.round(s);if(s>=3600)return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};   // an hour or more reads like Garmin: 1:11:18
 const pace=s=>{s=Math.round(s);return `${Math.floor(s/60)}'${String(s%60).padStart(2,'0')}"`};
 const dsec=s=>{s=Math.round(s);return s>=60?`${Math.floor(s/60)}분 ${s%60}초`:`${s}초`};
 function tx(s,x,y,px,fam,col,{w='',al='left',a=1,ls=0,maxW=0}={}){

@@ -30,7 +30,7 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 const P=(t,a,b)=>clamp((t-a)/(b-a));
 const eo3=t=>1-Math.pow(1-t,3),eio3=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-const mmss=s=>{s=Math.round(s);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+const mmss=s=>{s=Math.round(s);if(s>=3600)return `${Math.floor(s/3600)}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};   // an hour or more reads like Garmin: 1:11:18
 const pace=s=>{s=Math.round(s);return `${Math.floor(s/60)}'${String(s%60).padStart(2,'0')}"`};
 const dsec=s=>{s=Math.round(s);return s>=60?`${Math.floor(s/60)}분 ${s%60}초`:`${s}초`};
 function tx(s,x,y,px,fam,col,{w='',al='left',a=1,ls=0,maxW=0}={}){
@@ -252,10 +252,12 @@ function sceneWave(t){bg(t,{dim:.55});header(t,T3,'페이스 그래프',`${(TOTD
     ctx.save();ctx.globalAlpha*=a0;
     for(let p=Math.ceil(PLO/60)*60;p<=PHI;p+=60){const y=gy2(p);ctx.strokeStyle=INK.faint;ctx.lineWidth=2;ctx.setLineDash([6,9]);ctx.beginPath();ctx.moveTo(X0,y);ctx.lineTo(X1,y);ctx.stroke();ctx.setLineDash([]);tx(pace(p),X0-16,y+9,28,F.slab,INK.sub,{al:'right'})}
     ctx.fillStyle=INK.black;ctx.fillRect(X0,Y1+14,X1-X0,4);
-    for(let k=0;k<=NL;k++){const x=gx2(Math.min(k*1000,TOTD));ctx.fillRect(x-1.5,Y1+14,3,12);tx(k===NL?`${(TOTD/1000).toFixed(2)}km`:String(k),x,Y1+58,28,F.slab,INK.black,{al:k===NL?'right':'center'})}
+    const endW=tw(`${(TOTD/1000).toFixed(2)}km`,28,F.slab),xEnd=gx2(TOTD);for(let k=0;k<=NL;k++){const x=gx2(Math.min(k*1000,TOTD));ctx.fillRect(x-1.5,Y1+14,3,12);if(k<NL&&x>xEnd-endW-26)continue;   // km numbers never run into the total at the end
+      tx(k===NL?`${(TOTD/1000).toFixed(2)}km`:String(k),x,Y1+58,28,F.slab,INK.black,{al:k===NL?'right':'center'})}
     ctx.restore();
     const sx0=gx2(SK*1000),sx1=gx2(kEnd(SK));if(sp>0){ctx.save();ctx.globalAlpha*=.22*sp;ctx.fillStyle=INK.pink;ctx.fillRect(sx0,Y0-60,sx1-sx0,Y1-Y0+74);ctx.restore()}   // the sprint km printed in pink
     LAPS.forEach((s,k)=>{if(t<WS[k])return;const x0=gx2(k*1000),x1=gx2(kEnd(k));const isK=k===SK&&sp>0;
+      if(!isK&&x1-x0<tw(pace(s),24,F.slab)*.9)return;   // a short last lap (e.g. 0.38km) has no room for its label here; the splits page shows it
       tx(pace(s),(x0+x1)/2,Y0-26,isK?32:24,F.slab,isK?INK.pink:k===SLOW?INK.blue:INK.black,{al:'center',a:isK?1:1-.4*sp})});
     const dR=revAt(t);const pts=PSER.filter(q=>q[0]<=dR).map(q=>[gx2(q[0]),gy2(q[1]),q[0]]);
     const stroke=(arr,col,wd,dx=0,dy=0,a=1)=>{if(arr.length<2)return;ctx.save();ctx.globalAlpha*=a;ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();arr.forEach((q,i)=>i?ctx.lineTo(q[0]+dx,q[1]+dy):ctx.moveTo(q[0]+dx,q[1]+dy));ctx.stroke();ctx.restore()};
