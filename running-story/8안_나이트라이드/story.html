@@ -124,6 +124,7 @@ function pop(t,t0,draw,{dur=.28,from=.6}={}){if(t<t0)return;const p=P(t,t0,t0+du
 // ---------- Star Runner on his motorcycle (live 3D, bike goggles). The hero of the opening and the ending; in the data scenes only his face in the mirror.
 // Motion follows the song: leans into the road's bends, nods on the beat, tucks down for speed on the drop, a fist pump, a wheelie on the end hit, then stops and waves
 const DPX=330;let DR=null,GLC=null;
+const END_AZ=-1.45;
 function riderState(t){const e=clamp(speed(t)/2.4,.3,1);const bt=(t-BT[0])/BPER,ph=((bt%1)+1)%1;const hit=Math.pow(.5+.5*Math.cos(2*Math.PI*ph),2);
   const o={azim:.32,elev:.1,roll:-16*bend(t)-2*Math.sin(t*5)*e*.3,yaw:-6*bend(t),bob:.012*Math.abs(Math.sin(t*17))*e+.02*kickP(t,.1),head:4+7*hit,headTurn:8*Math.sin(2*Math.PI*t/(BAR*2)),tuck:0,spin:distAt(t)*9};
   if(t<T1){o.headTurn=lerp(-26,0,eio3(P(t,BT[2],BT[4])))+6*Math.sin(t*2);o.tuck=0}                                                  // the opening: looks over at the camera, then ahead
@@ -132,6 +133,7 @@ function riderState(t){const e=clamp(speed(t)/2.4,.3,1);const bt=(t-BT[0])/BPER,
     const wh=P(t,HIT,HIT+1.6);if(wh>0&&wh<1){const u=Math.sin(Math.PI*Math.pow(wh,.7));o.lean=-24*u;o.bob+=.32*u;o.head-=10*u}       // the wheelie on the end hit
     const st=P(t,RING,RING+1.2);if(st>0){const u=eio3(st);o.roll*=1-u;o.yaw*=1-u;o.bob*=1-u;o.headTurn=lerp(o.headTurn,-10,u);o.head=lerp(o.head,0,u);o.azim=lerp(.32,.15,u);
       const wv=P(t,RING+.5,RING+.9);if(wv>0){o.shL=[lerp(-80,-15,eo3(wv)),0,lerp(12,100,eo3(wv))];o.elL=-40+30*Math.sin((t-RING)*9);o.headTilt=-8*wv}}}
+  if(t>=T5){o.azim=END_AZ;o.roll*=.4;o.yaw=0}
   return o}
 function bobbleState(t){const bt=(t-BT[0])/BPER,ph=((bt%1)+1)%1;const hit=Math.pow(.5+.5*Math.cos(2*Math.PI*ph),2);const sh=kickP(t,.12);
   return{stand:true,azim:-.35,elev:.15,head:6+14*hit,headTurn:10*Math.sin(t*1.7),headTilt:8*Math.sin(t*2.3),roll:4*Math.sin(t*9)*(.3+sh),bob:.03*sh,shR:[0,0,-14],shL:[0,0,14],elR:-15,elL:-15}}   // the dash bobblehead nods with every bump
@@ -241,6 +243,8 @@ function memoStyle(){const COL={num:C.amber,body:C.red,plan:C.teal,feel:C.blue,k
       else if(kind==='num'){c.fillStyle=`rgba(255,164,58,${.16*k})`;c.beginPath();c.roundRect(x-6,y-px*.8,w+12,px*1.04,6);c.fill()}
       else{c.fillStyle=C.white;c.fillRect(x,y+9,w*k,3)}c.restore()}}}
 let ML=null;
+// ending easter egg: every two bars a tiny rider crosses the screen left to right along the panel top (side view)
+function endPass(t){const t0=T5+BPER*1.2;if(t<t0)return null;const per=BAR*2,q=(t-t0)%per,d=BPER*2.2;if(q>d)return null;return{x:lerp(-140,1220,q/d),u:q/d}}
 function sceneEnd(t){const hit=P(t,HIT,HIT+.15),ring=P(t,RING,RING+2.5);road(t,{dim:.3+.12*ring,dir:-1});
   const flash=t>=HIT?Math.exp(-(t-HIT)/.18):0;
   pop(t,T5,s=>tx('오늘의 러닝',90,170,36,F.hd,C.amber));
@@ -250,7 +254,8 @@ function sceneEnd(t){const hit=P(t,HIT,HIT+.15),ring=P(t,RING,RING+2.5);road(t,{
     ctx.strokeStyle=hit>0?'#E9FFF0':'rgba(53,196,106,.5)';ctx.lineWidth=4;rr(x+8,y+8,w-16,h-16,8);ctx.stroke();
     tx('완주',x+w/2-20,y+84,62,F.hd,hit>0?'#06140B':'rgba(53,196,106,.45)',{al:'center'});
     ctx.fillStyle=hit>0?'#06140B':'rgba(53,196,106,.45)';ctx.beginPath();ctx.moveTo(x+w-58,y+46);ctx.lineTo(x+w-30,y+62);ctx.lineTo(x+w-58,y+78);ctx.closePath();ctx.fill();ctx.restore()}
-  runner(t,540,860,.9);
+  // easter egg: a tiny rider zips along the top of the stats panel now and then
+  {const e=endPass(t);if(e){ctx.save();ctx.globalAlpha*=.5;ctx.strokeStyle='rgba(255,164,58,.55)';ctx.lineWidth=3;for(let j=0;j<3;j++){const y=846+j*12,x1=e.x-60-j*18;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x1-140+j*30,y);ctx.stroke()}ctx.restore();runner(t,e.x,878,.3)}}
   const CR=[['총 거리',(TOTD/1000).toFixed(2),'km',C.amber],['달린시간',mmss(TT),'',C.blue],['평균페이스',pace(AVGP),'',C.teal],
     ['평균심박수',String(S.avgHR),'bpm',hrCol(S.avgHR)],['최대심박수',String(S.maxHR),'bpm',hrCol(S.maxHR)],['칼로리',String(S.kcal),'kcal',C.white]];
   pop(t,T5+BPER,s=>{ctx.fillStyle=C.panel;rr(60,880,960,290,18);ctx.fill()});

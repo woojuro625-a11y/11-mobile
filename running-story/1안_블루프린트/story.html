@@ -378,7 +378,7 @@ function fig10(t){
   for(let k=0;k<12;k++){const lo=k/12*Math.PI;const pts=[];for(let j=0;j<=48;j++){const a=j/48*Math.PI*2;pts.push(proj(Math.cos(a)*r*Math.cos(lo),Math.sin(a)*r,Math.cos(a)*r*Math.sin(lo),yaw,tilt,cx,cy))}ctx.globalAlpha=sp*.7;ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke()}
   ctx.restore();
   // mascot cheering on top of the globe (hops every 2 beats)
-  if(t>20.4){const hop=Math.abs(Math.sin(((t-LT0)/1)*Math.PI))*22;const p=eoBack(P(t,20.4,20.7),2);drawImg('cheer',cx,cy-r*.98-hop,96*p,{rot:Math.sin((t-LT0)*Math.PI)*.05})}
+  if(t>20.4){const hop=Math.abs(Math.sin(((t-LT0)/1)*Math.PI))*14;const p=eoBack(P(t,20.4,20.7),2);drawImg('cheer',cx+r*.42,cy-r*.9-hop*.5,52*p,{rot:Math.sin((t-LT0)*Math.PI)*.05})}
   drawRing(true);
   // title + meta
   const tp=P(t,20.5,20.85);

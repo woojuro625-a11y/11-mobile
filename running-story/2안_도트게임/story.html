@@ -257,7 +257,7 @@ function sceneResult(t){
   bgGame(t,{scroll:(t-LT0)/LP*360/4,dim:0});        // skyline scrolls one tile per 4 loops (seamless at 30 s)
   // ground strip + runner (loop)
   ctx.fillStyle='#1B2A1E';ctx.fillRect(0,660,W,60);ctx.fillStyle=C.grn;ctx.fillRect(0,660,W,12);for(let x=-((t-LT0)*240%48);x<W;x+=48){ctx.fillStyle='#2E5A36';ctx.fillRect(x,684,24,12)}
-  lclear();dotRun(320,660,150,t,true);lflush();
+  lclear();dotRun(880,660,84,t,true);lflush();
   pxt('RESULT',60,330,28,C.yel);hud(t,'결과');
   const tp=P(t,20.1,20.4);kr(INFO.title,60,470,96,C.white,{alpha:step(tp,3)});
   const mx=60+tw(INFO.title,96,F.kr,'900')+24;const mpx=Math.max(22,Math.min(34,Math.floor(34*(1010-mx)/tw(INFO.memo,34,F.kr,'700'))));

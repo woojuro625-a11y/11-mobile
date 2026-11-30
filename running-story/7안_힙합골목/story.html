@@ -304,7 +304,9 @@ function sceneLoop(t){bg(t);const lb=beatsFrom(T5,16);
   echo(t,T5,()=>tx('오늘의 러닝',94,156,32,F.pen,'rgba(243,238,228,.7)',{ls:5}));
   echo(t,T5+BPER/2,()=>gtx(RUN.title,90,270,104));
   echo(t,T5+BPER,()=>{ctx.save();ctx.translate(880,210);ctx.rotate(-.14);ctx.strokeStyle='#E8433A';ctx.lineWidth=9;ctx.shadowColor='rgba(232,67,58,.8)';ctx.shadowBlur=16;ctx.beginPath();ctx.ellipse(0,0,108,74,0,.2,6.1);ctx.stroke();ctx.shadowBlur=0;ctx.restore();ctx.save();ctx.translate(880,210);ctx.rotate(-.14);gtx('완주',0,22,60,{al:'center'});ctx.restore()});
-  dancer(t,540,880,.95);
+  echo(t,T5+BPER*.6,()=>{ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(540,862,250,22,0,0,7);ctx.fill();boombox(320,612,440,t)});
+  // easter egg: a tiny Star Runner bobbing on top of the boombox
+  if(t>=T5+BPER*1.2){const up=eo3(P(t,T5+BPER*1.2,T5+BPER*1.2+.45));ctx.save();ctx.globalAlpha*=up;dancer(t,712,612-30*(1-up),.3);ctx.restore()}
   const CR=[['총 거리',(TOTD/1000).toFixed(2),'km',C.amber],['달린시간',mmss(TT),'',C.blue],['평균페이스',pace(AVGP),'',C.green],
     ['평균심박수',String(S.avgHR),'bpm',hrCol(S.avgHR)],['최대심박수',String(S.maxHR),'bpm',hrCol(S.maxHR)],['칼로리',String(S.kcal),'kcal',C.cream]];
   echo(t,T5+BPER*1.5,()=>{ctx.fillStyle='rgba(10,10,12,.62)';rr(70,905,940,268,20);ctx.fill();ctx.strokeStyle='rgba(246,241,231,.12)';ctx.lineWidth=2;rr(70,905,940,268,20);ctx.stroke()});

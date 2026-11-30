@@ -148,7 +148,7 @@ function introState(t){const L=(st,props)=>({...SRM.mirror(st),props:{...props,h
   return SRM.seq(t,[[0,(u,tt)=>L(SRM.fish(tt),{rod:true})],[BITE,(u,tt)=>L(SRM.fish(tt,{bite:Math.sin(Math.PI*clamp(u/.3))}),{rod:true})],
     [REEL0,(u)=>L(SRM.reel(clamp(u/(REEL1-REEL0))),{rod:true})],[REEL1,(u,tt)=>({...SRM.holdUp(tt,{yaw:-10}),props:{hold:true,wig:tt*14}})],
     [4.1,(u,tt)=>({...merge(SRM.sway(tt,{yaw:-6}),SRM.holdUp(tt),['Shoulder.R','Elbow.R']),props:{hold:true,wig:tt*10}})]],.3)}
-const SIT=T5+BPER*1.4,EAT=DB[8]+BPER*.6,ECX=400,FIREX=ECX+167;   // the fire sits under the fish on the stick (the stick's tip is ~101 px right of him when he roasts)
+const SIT=T5+BPER*1.4,EAT=DB[8]+BPER*.6,ECX=300,ECY=902,ESC=.34,FIREX=ECX+167*ESC/.8;   // the fire sits under the fish on the stick (the stick's tip is ~101 px right of him when he roasts)
 function endState(t){const sitR=(tt)=>{const o=merge(SRM.sit(tt,{yaw:85}),SRM.roast(tt));o.yaw=85;return o};
   const sitE=(tt)=>{const o=merge(SRM.sit(tt,{yaw:75}),SRM.roast(tt));o.yaw=75;const b=Math.pow(Math.max(0,Math.sin(Math.PI*2*tt*.8)),3);   // side view: lifts the fish up to the visor for a bite, lowers it, chews (head nods)
     o.joints['Shoulder.R']=[-82-38*b,0,-10];o.joints['Elbow.R']=[-40-55*b,0,0];o.joints['Head']=[4+10*b,0,0];return o};
@@ -286,9 +286,9 @@ let ML=null;
 function sceneEnd(t){bgBeach(t,{dim:.55});
   rise(t,T5+.05,()=>{tx('오늘의 러닝',72,150,32,F.hd,C.cream,{ls:4,sh:.5});tx(RUN.title,66,280,112,F.hd,C.white,{sh:.55})});
   rise(t,T5+BPER*.6,()=>sign(860,250,240,120,()=>tx('완주',0,20,60,F.hd,C.cream,{al:'center',sh:.4}),{post:false,rot:-.06}));
-  dancer(t,ECX,895,.8);
+  dancer(t,ECX,ECY,ESC);
   rise(t,T5+BPER*.9,()=>{ctx.save();ctx.shadowColor='rgba(40,20,8,.5)';ctx.shadowBlur=26;ctx.fillStyle='rgba(60,38,20,.72)';rr(50,905,980,300,26);ctx.fill();ctx.restore()});
-  if(t>=SIT-.2)campfire(t,FIREX,898,.78*eo3(P(t,SIT-.2,SIT+.4)));
+  if(t>=SIT-.2)campfire(t,FIREX,ECY+3*ESC/.8,.78*ESC/.8*eo3(P(t,SIT-.2,SIT+.4)));
   const CR=[['총 거리',(TOTD/1000).toFixed(2),'km',C.cream],['달린시간',mmss(TT),'',C.cream],['평균페이스',pace(AVGP),'',C.sun],
     ['평균심박수',String(S.avgHR),'bpm',hrCol(S.avgHR)],['최대심박수',String(S.maxHR),'bpm',hrCol(S.maxHR)],['칼로리',String(S.kcal),'kcal',C.cream]];
   CR.forEach(([l,v,u,c],i)=>{const t0=T5+BPER*(1+.18*i);const col=i%3,row=Math.floor(i/3);const x=96+col*320,y=968+row*136;

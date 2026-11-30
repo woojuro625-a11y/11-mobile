@@ -320,11 +320,39 @@ function memoStyle(){const COL={num:C.orange,body:C.red,plan:C.brown,feel:C.teal
       else if(kind==='feel'){c.save();c.strokeStyle=C.teal;c.lineWidth=3;c.lineCap='round';c.beginPath();for(let i=0;i<=w*k;i+=3){const yy=y+11+Math.sin(i*.12)*2.5;i?c.lineTo(x+i,yy):c.moveTo(x+i,yy)}c.stroke();c.beginPath();for(let i=0;i<=w*k;i+=3){const yy=y+17+Math.sin(i*.12+1.5)*2.5;i?c.lineTo(x+i,yy):c.moveTo(x+i,yy)}c.stroke();c.restore()}   // a soft teal double underline (stays inside the word)
       else{c.save();c.fillStyle=C.brown;c.fillRect(x,y+9,w*k,3);c.restore()}}}}
 let ML=null;
+// ending TV: the day's photos play on a small 70s set (the Star Runner is only a tiny easter egg on top)
+function endTV(t,k){const sw=440,sh=330,sx=238,sy=448;const X0=sx-46,X1=sx+sw+210,Y0=sy-46,Y1=sy+sh+46;
+  ctx.save();ctx.translate(540,sy+sh/2);ctx.scale(k,k);ctx.translate(-540,-(sy+sh/2));
+  ctx.fillStyle='rgba(90,52,32,.22)';ctx.beginPath();ctx.ellipse((X0+X1)/2,Y1+20,(X1-X0)*.5,18,0,0,7);ctx.fill();
+  const sway=.05*Math.sin(t*2.2)+.03*snP(t);const ax=X1-150;
+  [-1,1].forEach(s=>{const a=s*.42+sway;ctx.save();ctx.translate(ax,Y0+4);ctx.rotate(a);const g=ctx.createLinearGradient(-3,0,3,0);g.addColorStop(0,'#8E8A82');g.addColorStop(.5,'#F4F1EA');g.addColorStop(1,'#8E8A82');
+    ctx.fillStyle=g;ctx.fillRect(-3,-130,6,130);ctx.fillStyle='#E9E4DA';ctx.beginPath();ctx.arc(0,-132,8,0,7);ctx.fill();ctx.strokeStyle=C.brown;ctx.lineWidth=2;ctx.stroke();ctx.restore()});
+  ctx.fillStyle='#3A2213';ctx.beginPath();ctx.ellipse(ax,Y0+2,40,18,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle='rgba(60,35,20,.35)';rr(X0+10,Y0+14,X1-X0,Y1-Y0,40);ctx.fill();
+  ctx.save();rr(X0,Y0,X1-X0,Y1-Y0,40);ctx.clip();ctx.drawImage(WOOD,X0,Y0,X1-X0,Y1-Y0);
+  const bv=ctx.createLinearGradient(0,Y0,0,Y1);bv.addColorStop(0,'rgba(255,225,180,.28)');bv.addColorStop(.06,'rgba(255,225,180,0)');bv.addColorStop(.94,'rgba(0,0,0,0)');bv.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=bv;ctx.fillRect(X0,Y0,X1-X0,Y1-Y0);ctx.restore();
+  ctx.strokeStyle='#3A2213';ctx.lineWidth=5;rr(X0,Y0,X1-X0,Y1-Y0,40);ctx.stroke();
+  const bz=ctx.createLinearGradient(sx,sy-22,sx+sw,sy+sh+22);bz.addColorStop(0,'#F7F4EC');bz.addColorStop(.45,'#A8A399');bz.addColorStop(.55,'#D8D3C8');bz.addColorStop(1,'#8E897F');
+  ctx.fillStyle=bz;rr(sx-22,sy-22,sw+44,sh+44,36);ctx.fill();ctx.fillStyle='#1B120B';rr(sx-10,sy-10,sw+20,sh+20,28);ctx.fill();
+  // screen: the photos change every two bars with a short roll
+  ctx.save();rr(sx,sy,sw,sh,22);ctx.clip();const n=PHOTOS.length,per=BPER*2,q=Math.max(0,(t-T5)/per),i=Math.floor(q)%n,f=q-Math.floor(q);
+  const draw=(im,a)=>{if(!im||!im.width)return;const s2=Math.max(sw/im.width,sh/im.height);const cw=sw/s2,ch=sh/s2;ctx.globalAlpha=a;ctx.drawImage(im,(im.width-cw)/2,(im.height-ch)/2,cw,ch,sx,sy,sw,sh);ctx.globalAlpha=1};
+  draw(PHOTOS[i],1);const fade=clamp((f-.9)/.1);if(fade>0)draw(PHOTOS[(i+1)%n],eo3(fade));
+  ctx.fillStyle='rgba(242,179,61,.12)';ctx.fillRect(sx,sy,sw,sh);for(let y=sy;y<sy+sh;y+=4){ctx.fillStyle='rgba(0,0,0,.08)';ctx.fillRect(sx,y,sw,1.5)}
+  const gl=ctx.createRadialGradient(sx+sw*.3,sy+sh*.25,10,sx+sw/2,sy+sh/2,sw*.7);gl.addColorStop(0,'rgba(255,255,255,.14)');gl.addColorStop(1,'rgba(0,0,0,.28)');ctx.fillStyle=gl;ctx.fillRect(sx,sy,sw,sh);ctx.restore();
+  const px=sx+sw+36,pw=118;const pg=ctx.createLinearGradient(px,0,px+pw,0);pg.addColorStop(0,'#CFC9BC');pg.addColorStop(.5,'#EFEBE2');pg.addColorStop(1,'#BDB6A8');
+  ctx.fillStyle=pg;rr(px,sy-6,pw,sh+12,22);ctx.fill();ctx.strokeStyle='rgba(60,40,25,.45)';ctx.lineWidth=2;rr(px,sy-6,pw,sh+12,22);ctx.stroke();
+  knob(px+pw/2,sy+62,32,-.6+.25*Math.sin(t*.7),t);knob(px+pw/2,sy+168,24,.9+.2*Math.sin(t*.5+1),t);
+  ctx.save();rr(px+16,sy+212,pw-32,sh-236,12);ctx.clip();ctx.drawImage(GRILLE,px+16,sy+212,pw-32,sh-236);ctx.restore();ctx.strokeStyle='#3A2213';ctx.lineWidth=3;rr(px+16,sy+212,pw-32,sh-236,12);ctx.stroke();
+  ctx.fillStyle=`rgba(232,100,43,${.5+.5*Math.abs(Math.sin(t*3))})`;ctx.beginPath();ctx.arc(px+pw/2,sy+sh-6,6,0,7);ctx.fill();
+  ctx.restore()}
 function sceneLoop(t){bg(t,{cy:560});const lb=beatsFrom(T5,16);
   tx('오늘의 러닝',90,150,36,F.kd,C.orange,{a:t>=T5?1:0});
   {const k=boing(t,T5,.4);if(k>=0){ctx.save();ctx.translate(90,260);ctx.scale(k,k);retroTx(RUN.title,0,0,112,F.kd,{off:6});ctx.restore()}}
   {const k=boing(t,lb[1],.45);if(k>=0){ctx.save();ctx.translate(880,210);ctx.rotate(-.12);ctx.scale(k,k);ctx.fillStyle=C.red;ctx.beginPath();ctx.arc(0,0,80,0,7);ctx.fill();ctx.strokeStyle=C.cream2;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,66,0,7);ctx.stroke();tx('완주',0,14,42,F.kd,C.cream2,{al:'center'});ctx.restore()}}
-  dancer(t,540,850,1.0);
+  {const k=boing(t,T5+BPER*.4,.4);if(k>=0)endTV(t,k)}
+  // easter egg: a tiny Star Runner grooving on top of the TV
+  if(t>=T5+BPER){const up=eo3(P(t,T5+BPER,T5+BPER+.45));ctx.save();ctx.beginPath();ctx.rect(0,0,W,402);ctx.clip();dancer(t,350,402+130*(1-up),.32);ctx.restore()}
   const CR=[['총 거리',(TOTD/1000).toFixed(2),'km',C.orange],['달린시간',mmss(TT),'',C.blue],['평균페이스',pace(AVGP),'',C.green],
     ['평균심박수',String(S.avgHR),'bpm',hrCol(S.avgHR)],['최대심박수',String(S.maxHR),'bpm',hrCol(S.maxHR)],['칼로리',String(S.kcal),'kcal',C.brown]];
   CR.forEach(([l,v,u,c],i)=>{const k=boing(t,T5+BPER*.8+BPER/5*i,.35);if(k<0)return;const col=i%3,row=Math.floor(i/3);const cx=90+col*310+140,cy=950+row*150;
