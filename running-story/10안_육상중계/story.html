@@ -17,7 +17,8 @@ const RUN={title:'회복 조깅',memo:'ROR 프리런',
   review:'ROR 프리런\n주말 오전 따듯한 날씨와 함께\n심박오류로 5km 까지 너무 높게 찍혀서\n다시 끼고 정상화\n놀랬네잉',   // keep the memo's own line breaks (\n)
   reviewMarks:'[[ROR 프리런|key]]\n주말 오전 [[따듯한 날씨|feel]]와 함께\n[[심박오류|body]]로 [[5km]] 까지 [[너무 높게|body]] 찍혀서\n다시 끼고 [[정상화|key]]\n[[놀랬네잉|feel]]',
   photos:['img/photo1.jpg','img/photo2.jpg','img/photo3.jpg'],photoCaps:['토요일 아침','ROR 프리런','달린 뒤 만난 고양이']};
-// ---------- look: a live sports broadcast from an empty athletics stadium at blue hour (a real stadium photo: red track, floodlights, navy sky).
+// ---------- look: a live sports broadcast from the finish straight of a night city marathon (a real photo: a wet downtown boulevard leading to a glowing finish arch,
+// a taiko drum line on the left, crowds behind barriers, searchlights over the skyscrapers). The photo plays with the song: the arch pulses on the kick, the drum line flares on the snare.
 // Clean broadcast graphics on top: lower-third titles, white result panels, a LIVE bug, a news ticker; pages change with a slanted broadcast stinger.
 // Star Runner is never the hero: a tiny runner in a race bib, jogging on the far track or along the ticker (an easter egg)
 const C={navy:'#0E1A2B',navy2:'#1B2C44',brick:'#C2553F',gold:'#D6A64B',white:'#F4F5F7',paper:'rgba(246,247,249,.97)',ink:'#13233A',ink2:'rgba(19,35,58,.58)',line:'rgba(19,35,58,.10)',track:'rgba(19,35,58,.07)',
@@ -59,7 +60,7 @@ const T1=DB[3],T2=DB[5],T3=DB[7],T4=DB[9],T5=DB[11];       // capture 5.36 / spl
 const OUTRO=28.2;
 
 // ---------- images
-const IMG={};[['stadium','jpg'],['blur','jpg'],['garmin','png']].forEach(([n,e])=>{const im=new Image();im.src=n==='blur'?'img/stadium_blur.jpg':`img/${n}.${e}`;IMG[n]=im});
+const IMG={};[['city','img/city.jpg'],['blur','img/city_blur.jpg'],['garmin','img/garmin.png']].forEach(([n,src])=>{const im=new Image();im.src=src;IMG[n]=im});
 const PHOTOS=RUN.photos.map(src=>{const im=new Image();im.src=src;return im});
 
 // ---------- data
@@ -86,18 +87,34 @@ const SK=Math.min(NL-1,Math.floor(MAXD/1000));
 const SPRINT_T=SK===NL-1&&LAPR[NL-1]===Math.min(...LAPR)?'마지막 구간 스퍼트':SK===NL-1?'마지막 구간 가장 빠른 순간':`${SK+1}km 구간 가장 빠른 순간`;
 
 // ---------- backgrounds
-// the stadium at blue hour: a slow push-in; the two floodlights breathe with the kick; a faint haze drifts; the sky darkens at the top for the titles
-const LIGHTS=[[188,752,1],[845,996,.7]];
-function glows(t,a=1){LIGHTS.forEach(([x,y,s],i)=>{const k=.55+.25*kickP(t,.18)+.08*Math.sin(t*1.3+i);const r=260*s;const g=ctx.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,`rgba(255,246,222,${.42*k*a})`);g.addColorStop(.35,`rgba(255,236,200,${.14*k*a})`);g.addColorStop(1,'rgba(255,236,200,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r)})}
-function bgStadium(t,{top=.45,bottom=0}={}){const s=1+.045*t/30;ctx.save();ctx.translate(540,1250);ctx.scale(s,s);ctx.drawImage(IMG.stadium,-540,-1250,1080,1920);ctx.restore();
-  ctx.save();ctx.globalCompositeOperation='screen';glows(t);ctx.restore();
-  const hz=ctx.createLinearGradient(0,1060,0,1260);hz.addColorStop(0,'rgba(180,200,230,0)');hz.addColorStop(.6,`rgba(180,200,230,${.07+.03*Math.sin(t*.7)})`);hz.addColorStop(1,'rgba(180,200,230,0)');ctx.fillStyle=hz;ctx.fillRect(0,1060,W,200);
-  const sc=ctx.createLinearGradient(0,0,0,700);sc.addColorStop(0,`rgba(6,12,24,${top})`);sc.addColorStop(1,'rgba(6,12,24,0)');ctx.fillStyle=sc;ctx.fillRect(0,0,W,700);
-  if(bottom>0){const g=ctx.createLinearGradient(0,1500,0,H);g.addColorStop(0,'rgba(6,12,24,0)');g.addColorStop(1,`rgba(6,12,24,${bottom})`);ctx.fillStyle=g;ctx.fillRect(0,1500,W,H-1500)}}
-// the data pages: the same stadium, out of focus and dimmed, so the white panels read first
+// the finish straight at night: a slow push-in toward the vanishing point under the finish arch. Everything below is drawn in photo coordinates inside the push:
+// the arch lights pulse on every kick and light up the wet road; the taiko line on the left flares and throws sparks on every snare; two searchlights sweep
+// on the two-bar phrase; confetti drifts down through the sky; haze rolls across the street
+const VP={x:565,y:1231},ARCH=[572,1046],DRUMLINE=[150,1110],TAIKO=[81,1037];
+const push=t=>1+.045*t/30;
+function glows(t,a=1){const k=kickP(t,.16),sn=snP(t,.12);ctx.save();ctx.globalCompositeOperation='screen';
+  const g=(x,y,r,c,al,sy=1)=>{ctx.save();ctx.translate(x,y);ctx.scale(1,sy);const q=ctx.createRadialGradient(0,0,0,0,0,r);q.addColorStop(0,`rgba(${c},${al})`);q.addColorStop(.4,`rgba(${c},${al*.35})`);q.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=q;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore()};
+  g(ARCH[0],ARCH[1],330,'255,214,150',(.16+.42*k)*a);g(ARCH[0],1420,520,'255,190,110',(.05+.16*k)*a,.45);      // the arch and its reflection on the wet road
+  g(DRUMLINE[0],DRUMLINE[1],400,'255,168,80',(.08+.46*sn)*a);g(TAIKO[0],TAIKO[1],160,'255,230,190',(.06+.5*sn)*a);
+  ctx.restore()}
+function beams(t){const k=kickP(t,.2),ph=2*Math.PI*(t-DB[0])/(BAR*2);ctx.save();ctx.globalCompositeOperation='screen';
+  [[468,1022,-.40+.12*Math.sin(ph)],[688,1022,.36+.12*Math.sin(ph+2.1)]].forEach(([x,y,a])=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);const L=1500;
+    const gr=ctx.createLinearGradient(0,0,0,-L);gr.addColorStop(0,`rgba(200,228,255,${.20+.22*k})`);gr.addColorStop(1,'rgba(200,228,255,0)');ctx.fillStyle=gr;
+    ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.lineTo(80,-L);ctx.lineTo(-80,-L);ctx.closePath();ctx.fill();ctx.restore()});ctx.restore()}
+function sparks(t){const h=lastHit(SN,t);if(!h)return;const e=t-h[0];if(e>.8)return;ctx.save();ctx.globalCompositeOperation='screen';
+  for(let j=0;j<22;j++){const sd=h[0]*7.3+j;const a=-Math.PI/2+(rnd(sd)-.5)*2.2,v=260+340*rnd(sd+1);const x=TAIKO[0]+40+Math.cos(a)*v*e,y=TAIKO[1]+Math.sin(a)*v*e+420*e*e;const al=(1-e/.8)*h[1];
+    ctx.fillStyle=`rgba(255,${200+40*rnd(sd+2)|0},140,${al})`;ctx.beginPath();ctx.arc(x,y,2.2+2*rnd(sd+3),0,7);ctx.fill()}ctx.restore()}
+const CONF=['232,199,122','242,239,230','111,183,194','208,122,100'];
+function confetti(t,a=1){for(let i=0;i<46;i++){const sp=40+50*rnd(i+9);const y=((rnd(i+50)*1400+t*sp)%1400)-60;const x=rnd(i)*1120-20+36*Math.sin(t*.9+i);
+    ctx.save();ctx.translate(x,y);ctx.rotate(t*(1+rnd(i+3)*2)+i);ctx.scale(Math.cos(t*3.3+i*1.7),1);ctx.fillStyle=`rgba(${CONF[i%4]},${.75*a*clamp((1240-y)/200)})`;ctx.fillRect(-4,-8,8,16);ctx.restore()}}
+function haze(t){ctx.save();ctx.globalCompositeOperation='screen';for(let i=0;i<3;i++){const x=((t*14+i*420)%1500)-200,y=1080+60*i;const q=ctx.createRadialGradient(x,y,0,x,y,360);
+  q.addColorStop(0,'rgba(170,190,215,.07)');q.addColorStop(1,'rgba(170,190,215,0)');ctx.fillStyle=q;ctx.fillRect(x-360,y-360,720,720)}ctx.restore()}
+function bgCity(t,{top=.45}={}){const s=push(t);ctx.save();ctx.translate(VP.x,VP.y);ctx.scale(s,s);ctx.translate(-VP.x,-VP.y);
+  ctx.drawImage(IMG.city,0,0,1080,1920);beams(t);glows(t);sparks(t);haze(t);confetti(t);ctx.restore();
+  const sc=ctx.createLinearGradient(0,0,0,700);sc.addColorStop(0,`rgba(4,8,18,${top})`);sc.addColorStop(1,'rgba(4,8,18,0)');ctx.fillStyle=sc;ctx.fillRect(0,0,W,700)}
+// the data pages: the same street, out of focus and dimmed (city lights as bokeh), so the white panels read first
 function bgBlur(t){const s=1.04+.02*Math.sin(t*.2);ctx.save();ctx.translate(540,960);ctx.scale(s,s);ctx.drawImage(IMG.blur,-540,-960,1080,1920);ctx.restore();
-  ctx.save();ctx.globalCompositeOperation='screen';glows(t,.55);ctx.restore()}
+  glows(t,.5);confetti(t,.35)}
 // the LIVE bug (top left) and the clock bug (top right) on every page
 function bugs(t){const a=P(t,.2,.6);if(a<=0)return;ctx.save();ctx.globalAlpha*=a;
   ctx.fillStyle=C.brick;rr(60,74,112,44,6);ctx.fill();const blink=.55+.45*Math.cos(t*Math.PI*2*BPER/BAR*2);ctx.fillStyle=`rgba(255,255,255,${blink})`;ctx.beginPath();ctx.arc(84,96,7,0,7);ctx.fill();
@@ -126,19 +143,18 @@ function panel(x,y,w,h,p=1){if(p<=0)return;ctx.save();ctx.globalAlpha*=p;ctx.sha
 // ---------- Star Runner in a race bib (live 3D, motions from the shared library SRM). Only ever small: an easter egg
 const DPX=330;let DR=null,GLC=null;const PXU=s=>462*s;     // screen px per world unit at a given scale (verified: 62 px = 0.42 units at 0.32)
 function drawSR(cx,feetY,sc){if(!DR)return;const [gw,gh]=DR.size;const k=sc*240/DPX;ctx.drawImage(GLC,cx-gw*k/2,feetY-gh*DR.feet*k,gw*k,gh*k)}
-// the track lane he jogs on in the stadium photo: lane centre y and his scale grow toward the camera (lane width ~ 52 px at the left edge, ~150 at the right; he stays about one lane tall)
-const laneY=x=>1320+.365*(x-200),SA=.13,SB=.000225,laneSc=x=>SA+SB*x;      // his height ~ one lane width: tiny on the far side
-// constant world speed V along the lane: screen speed grows with the scale (closed form), distance run = V*t, so the feet never slide
-const laneX=(x0,V,dt)=>((SA+SB*x0)*Math.exp(V*462*SB*dt)-SA)/SB;
-// opening: jogs in from the left on the far lanes and out to the right
-function introSR(t){const t0=.7,V=2.3;if(t<t0)return null;const x=laneX(-70,V,t-t0);if(x>1150)return null;return{x,y:laneY(x),sc:laneSc(x),st:SRM.run(V*(t-t0),{yaw:72})}}
-// ending: jogs in, slows down past the line, cheers, takes a bow, stretches, sways to the beat, waves goodbye at the very end
-const E0=T5+BPER,EV=2.3,ESTOP=E0+3.0;const EX=laneX(-70,EV,ESTOP-E0);
-function endSR(t){if(t<E0)return null;const run=(u)=>SRM.run(EV*Math.min(u,ESTOP-E0),{yaw:72});
-  const x=laneX(-70,EV,Math.min(t,ESTOP)-E0)+(t>ESTOP?14*eo3(P(t,ESTOP,ESTOP+.4)):0);
-  const st=SRM.seq(t,[[E0,(u)=>run(u)],[ESTOP,(u,tt)=>SRM.cheer(u,{yaw:10})],[ESTOP+2.4,(u)=>SRM.bow(u/1.2,{yaw:10})],[ESTOP+3.7,(u,tt)=>SRM.idle(tt,{yaw:14})],
-    [ESTOP+4.6,(u)=>SRM.stretch(u/1.6,{yaw:10})],[ESTOP+6.3,(u,tt)=>SRM.sway(tt,{yaw:10,bpm:67.7})],[OUTRO,(u)=>SRM.wave(u,{yaw:8})]],.4);
-  return{x,y:laneY(x),sc:laneSc(x),st}}
+// the road is a ground plane seen from about two body heights up: his scale and his distance below the vanishing point grow together (y - VP = 1100 x scale),
+// so moving at a constant world speed V he shrinks smoothly into the distance (z = depth, lat = sideways offset in world units); distance run = V x t, so the feet never slide
+const RF=1386;
+const onRoad=(t,z,lat)=>{const sc=RF/(462*z)*push(t);return{x:VP.x+lat*462*sc,y:VP.y+1100*sc,sc}};
+// opening: from just in front of the camera he runs away up the boulevard toward the finish arch (back view)
+function introSR(t){const t0=.7,V=2.3;if(t<t0)return null;const d=V*(t-t0);return{...onRoad(t,10+d,-.55),st:SRM.run(d,{yaw:180})}}
+// ending: finished, he jogs back down the road toward the camera, stops, cheers, takes a bow, sways to the beat, waves goodbye at the very end
+const E0=T5+BPER,EV=2.3,EZ0=22,EZ1=13,ESTOP=E0+(EZ0-EZ1)/EV;
+function endSR(t){if(t<E0)return null;const d=EV*(Math.min(t,ESTOP)-E0);
+  const st=SRM.seq(t,[[E0,(u)=>SRM.run(EV*Math.min(u,ESTOP-E0),{yaw:0})],[ESTOP,(u,tt)=>SRM.cheer(u,{yaw:8})],[ESTOP+2.0,(u)=>SRM.bow(u/1.2,{yaw:8})],
+    [ESTOP+3.2,(u,tt)=>SRM.sway(tt,{yaw:10,bpm:67.7})],[OUTRO,(u)=>SRM.wave(u,{yaw:8})]],.4);
+  return{...onRoad(t,EZ0-d,.6),st}}
 // data pages: along the top edge of the ticker; a different little plan on each page (jog through / stop and stretch / sprint / walk and wave)
 const TSC=.22;   // ~90 px tall: below every line of text on the panels (stops only where the panel is empty)
 const PLANS={1:[[.3,'run',2.2]],2:[[.2,'run',3.0],[2.25,'stop','stretch',1.2]],3:[[.2,'run',3.6]],4:[[.3,'walk',1.1],[2.2,'stop','wave',1.4]]};
@@ -152,8 +168,8 @@ function tickSR(t){const SC=[T1,T2,T3,T4,T5];let k=0;for(let i=0;i<4;i++)if(t>=S
   if(lt<plan[0][0])return null;const st=SRM.seq(lt,ent,.35);return{x,y:TICK_Y,sc:TSC,st}}
 function srState(t){return t<T1?introSR(t):t>=T5?endSR(t):tickSR(t)}
 
-// ---------- 0 ~ T1: the stadium at blue hour: the title in the sky, the three photos as broadcast camera feeds, a tiny Star Runner jogging on the far lane
-function sceneIntro(t){bgStadium(t,{top:.55});const b=BT;
+// ---------- 0 ~ T1: the finish straight at night: the title in the sky, the three photos as broadcast camera feeds, a tiny Star Runner running up the road toward the arch
+function sceneIntro(t){bgCity(t,{top:.6});const b=BT;
   slide(t,b[0]+.05,()=>{ctx.fillStyle=C.brick;ctx.fillRect(60,214,8,40);tx('오늘의 러닝',84,248,38,F.hd,C.white,{w:'700',sh:.6})});
   slide(t,b[1],p=>tx(RUN.title,56,380,132,F.hd,'#fff',{w:'700',sh:.6}),{dx:-90});
   slide(t,b[2],()=>{const w=tw(RUN.memo,40,F.hd,'700')+52;ctx.fillStyle=C.brick;rr(60,420,w,64,4);ctx.fill();tx(RUN.memo,86,465,40,F.hd,'#fff',{w:'700'});
@@ -236,7 +252,7 @@ function sceneZones(t){bgBlur(t);header(t,T4,'심박존별 시간','가민 심�
   slide(t,hb[1]+BPER*.5,()=>{tx(ZONE_LINE,100,1430,44,F.hd,C.ink,{w:'700'});tx(BREAK_LINE,100,1490,28,F.kr,BRK.length?C.fast:C.ink2,{w:'700'})},{dx:-30});
   ticker(t);bugs(t)}
 
-// ---------- T5 ~ 30: back in the stadium: the title in the sky with a 완주 tag, the results board, the memo on a white panel; the track stays open below
+// ---------- T5 ~ 30: back on the finish straight: the title in the sky with a 완주 tag, the results board (frosted glass over the city), the memo on a white panel; the road stays open below
 // for the tiny Star Runner's finish (jog in, cheer, bow, stretch, sway, wave). Everything is up by 22 s and holds to the end
 function memoStyle(){const COL={num:'#A9741E',body:C.brick,plan:C.teal,feel:'#3E6F9E',key:C.ink};
   return{px:46,headScale:1.1,glow:0,k:0,
@@ -249,7 +265,7 @@ function memoStyle(){const COL={num:'#A9741E',body:C.brick,plan:C.teal,feel:'#3E
       else if(kind==='num'){c.fillStyle='rgba(214,166,75,.22)';c.fillRect(x-6,y-px*.82,(w+12)*k,px*1.06)}
       else{c.fillStyle=C.ink;c.fillRect(x,y+9,w*k,4)}c.restore()}}}
 let ML=null;
-function sceneEnd(t){bgStadium(t,{top:.6});
+function sceneEnd(t){bgCity(t,{top:.65});
   slide(t,T5+.05,()=>{ctx.fillStyle=C.brick;ctx.fillRect(60,154,8,40);tx('오늘의 러닝',84,188,36,F.hd,C.white,{w:'700',sh:.6})});
   slide(t,T5+BPER*.4,()=>tx(RUN.title,56,300,112,F.hd,'#fff',{w:'700',sh:.6}),{dx:-80});
   // 완주 tag: brick plate with a small checkered flag strip
@@ -259,7 +275,8 @@ function sceneEnd(t){bgStadium(t,{top:.6});
   // results board
   const CR=[['총 거리',(TOTD/1000).toFixed(2),'km',C.white],['달린시간',mmss(TT),'',C.white],['평균페이스',pace(AVGP),'',C.gold],
     ['평균심박수',String(S.avgHR),'bpm',hrColL(S.avgHR)],['최대심박수',String(S.maxHR),'bpm',hrColL(S.maxHR)],['칼로리',String(S.kcal),'kcal',C.white]];
-  slide(t,T5+BPER*1.1,()=>{ctx.save();ctx.shadowColor='rgba(2,8,18,.5)';ctx.shadowBlur=30;ctx.fillStyle='rgba(14,26,43,.86)';rr(56,350,968,300,8);ctx.fill();ctx.restore();ctx.fillStyle=C.brick;ctx.fillRect(56,350,968,6);
+  slide(t,T5+BPER*1.1,()=>{ctx.save();ctx.shadowColor='rgba(2,8,18,.5)';ctx.shadowBlur=30;ctx.fillStyle='rgba(14,26,43,.9)';rr(56,350,968,300,8);ctx.fill();ctx.restore();
+    ctx.save();rr(56,350,968,300,8);ctx.clip();ctx.globalAlpha*=.55;ctx.drawImage(IMG.blur,0,0,1080,1920);ctx.globalAlpha=1;ctx.fillStyle='rgba(10,18,32,.55)';ctx.fillRect(56,350,968,300);ctx.restore();ctx.fillStyle=C.brick;ctx.fillRect(56,350,968,6);
     ctx.fillStyle='rgba(244,245,247,.12)';ctx.fillRect(56,500,968,2);[378,700].forEach(x=>ctx.fillRect(x,376,2,250))},{dx:-40});
   CR.forEach(([l,v,u,c],i)=>{const t0=T5+BPER*(1.2+.2*i);const col=i%3,row=Math.floor(i/3);const x=90+col*322,y=404+row*150;
     slide(t,t0,()=>{tx(l,x,y,24,F.kr,'rgba(244,245,247,.66)',{w:'700'});const vw=tw(v,70,F.num,'500');tx(v,x-2,y+80,70,F.num,c,{w:'500'});if(u)tx(u,x+vw+8,y+78,24,F.kr,'rgba(244,245,247,.66)',{w:'700'})},{dx:-24})});

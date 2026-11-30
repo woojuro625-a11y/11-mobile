@@ -11,7 +11,7 @@ async function init(canvas,{px=300,bib='10'}={}){
   const sr=await StarRunner.create(canvas,{style:'toon',outline:0.016,antialias:true,pixelRatio:1,frameW:3.4,frameH:3.4,feet:.86});
   // race bib: a slightly curved card on the chest (body space: chest front z ~ .38, the neck ring y .76~.85)
   const bg=new THREE.PlaneGeometry(.38,.28,8,1);const p=bg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,-.55*x*x)}bg.computeVertexNormals();
-  const bibM=new THREE.Mesh(bg,new THREE.MeshToonMaterial({map:bibTex(bib),side:THREE.DoubleSide}));bibM.position.set(0,.5,.395);bibM.rotation.x=-.12;sr.nodes.Body.add(bibM);
+  const bibM=new THREE.Mesh(bg,new THREE.MeshToonMaterial({map:bibTex(bib),side:THREE.FrontSide}));bibM.position.set(0,.5,.395);bibM.rotation.x=-.12;sr.nodes.Body.add(bibM);
   const OP={px,azim:.18,elev:.12};
   function draw(st,o={}){return sr.draw(st,{px:OP.px,azim:o.azim??OP.azim,elev:o.elev??OP.elev})}
   const r0=sr.draw({joints:{}},OP);return{draw,size:[r0.w,r0.h],feet:.86,sr}}
