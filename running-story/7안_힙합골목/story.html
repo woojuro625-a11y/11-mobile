@@ -228,13 +228,14 @@ function sceneSplits(t){bg(t,{dim:.55});header(t,T2,'구간 기록','1km마다 �
   inPoster(PX,PY,PW,PH,()=>{const a=P(t,T2+.15,T2+.4);
     flyerHead(PX,PY,PW,'SPLITS',`${RUN.title}  ${(TOTD/1000).toFixed(2)}KM`,a);
     const lo=Math.min(...LAPS)-25,hi=Math.max(...LAPS)+15;const rh=Math.min(92,760/NL);
-    LAPS.forEach((s,k)=>{const t0=T2+.2+k*BPER/2;const y=PY+160+k*rh;const isF=k===FAST,isS=k===SLOW;const len=lerp(200,520,(hi-s)/(hi-lo));const col=isF?INK.pink:isS?INK.blue:INK.black;
-      if(t<t0)return;const p=eo3(P(t,t0,t0+.35));tx(String(k+1).padStart(2,'0'),PX+44,y+50,26,F.slab,INK.sub,{a:clamp(p*2)});tx(lapLabel(k),PX+92,y+52,34,F.kd,INK.black,{a:clamp(p*2),maxW:96});
-      inkBar(PX+200,y+12,len,52,col,p,k+3);
-      const vt=t0+.2;if(t>=vt){const a=P(t,vt,vt+.2);const vx=PX+200+len+22;tx(pace(s),vx,y+60,54,F.slab,isF?INK.pink:isS?INK.blue:INK.black,{a});
-        if(isF){const pw=tw(pace(s),54,F.slab);marker(vx+pw/2,y+38,pw+46,76,'#E0242E',P(t,vt+.1,vt+.5),k);ctx.save();ctx.translate(vx+pw+46,y+28);ctx.rotate(-.12);tx('가장 빠름',0,0,30,F.kd,'#E0242E',{a});ctx.restore()}
-        if(isS){ctx.save();ctx.globalAlpha*=a;ctx.translate(PX+PW-150,y+40);ctx.rotate(.06);ctx.strokeStyle=INK.blue;ctx.lineWidth=3;ctx.strokeRect(-58,-24,116,44);tx('가장 느림',0,8,24,F.kd,INK.blue,{al:'center'});ctx.restore()}}});
-    const ft=T2+BPER*3.6;if(t>=ft){const a=eo3(P(t,ft,ft+.3));ctx.save();ctx.globalAlpha*=a;ctx.strokeStyle=INK.faint;ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(PX+40,PY+PH-215);ctx.lineTo(PX+PW-40,PY+PH-215);ctx.stroke();ctx.setLineDash([]);
+    const ST=Math.min(BPER/2,(T3-T2-1.1)/NL),bh=Math.min(52,rh-10),vf=Math.min(54,rh*.86),lf=Math.min(34,rh*.56);   // more laps (e.g. 12 for 11.38km): faster stagger, thinner rows, so every lap is up well before the page changes
+    LAPS.forEach((s,k)=>{const t0=T2+.2+k*ST;const y=PY+160+k*rh,c=y+Math.min(38,rh/2);const isF=k===FAST,isS=k===SLOW;const len=lerp(200,520,(hi-s)/(hi-lo));const col=isF?INK.pink:isS?INK.blue:INK.black;
+      if(t<t0)return;const p=eo3(P(t,t0,t0+.35));tx(String(k+1).padStart(2,'0'),PX+44,c+lf*.36,lf*.76,F.slab,INK.sub,{a:clamp(p*2)});tx(lapLabel(k),PX+92,c+lf*.38,lf,F.kd,INK.black,{a:clamp(p*2),maxW:96});
+      inkBar(PX+200,c-bh/2,len,bh,col,p,k+3);
+      const vt=t0+.2;if(t>=vt){const a=P(t,vt,vt+.2);const vx=PX+200+len+22;tx(pace(s),vx,c+vf*.4,vf,F.slab,isF?INK.pink:isS?INK.blue:INK.black,{a});
+        if(isF){const pw=tw(pace(s),vf,F.slab);marker(vx+pw/2,c,pw+46,vf*1.4,'#E0242E',P(t,vt+.1,vt+.5),k);ctx.save();ctx.translate(vx+pw+46,c-10);ctx.rotate(-.12);tx('가장 빠름',0,0,30,F.kd,'#E0242E',{a});ctx.restore()}
+        if(isS){ctx.save();ctx.globalAlpha*=a;ctx.translate(PX+PW-150,c+2);ctx.rotate(.06);ctx.strokeStyle=INK.blue;ctx.lineWidth=3;ctx.strokeRect(-58,-24,116,44);tx('가장 느림',0,8,24,F.kd,INK.blue,{al:'center'});ctx.restore()}}});
+    const ft=Math.min(T2+BPER*3.6,T2+.2+NL*ST+.3);if(t>=ft){const a=eo3(P(t,ft,ft+.3));ctx.save();ctx.globalAlpha*=a;ctx.strokeStyle=INK.faint;ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(PX+40,PY+PH-215);ctx.lineTo(PX+PW-40,PY+PH-215);ctx.stroke();ctx.setLineDash([]);
       tx('평균페이스',PX+44,PY+PH-160,28,F.kr,INK.sub,{w:'700'});tx(pace(AVGP),PX+40,PY+PH-62,96,F.slab,INK.black);
       tx('가장 빠른 구간과 느린 구간 차이',PX+PW-44,PY+PH-160,28,F.kr,INK.sub,{al:'right',w:'700'});tx(dsec(LAPR[SLOW]-LAPR[FAST]),PX+PW-44,PY+PH-70,64,F.kd,INK.pink,{al:'right'});ctx.restore()}})}
 
