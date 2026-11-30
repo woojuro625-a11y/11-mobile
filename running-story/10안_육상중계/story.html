@@ -1,0 +1,289 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script src="data.js"></script>
+<script src="beat.js"></script>
+<script src="drums.js"></script>
+<script src="bass.js"></script>
+<script src="memo_emphasis.js"></script>
+<script src="lib/three147.min.js"></script><script src="lib/GLTFLoader.js"></script><script src="lib/starrunner_glb.js"></script><script src="lib/starrunner.js"></script><script src="starrunner_motions.js"></script><script src="track3d.js"></script>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920,DUR=30;
+// ---------- per-run text (title / memo are not in the FIT file)
+const RUN={title:'회복 조깅',memo:'ROR 프리런',
+  review:'ROR 프리런\n주말 오전 따듯한 날씨와 함께\n심박오류로 5km 까지 너무 높게 찍혀서\n다시 끼고 정상화\n놀랬네잉',   // keep the memo's own line breaks (\n)
+  reviewMarks:'[[ROR 프리런|key]]\n주말 오전 [[따듯한 날씨|feel]]와 함께\n[[심박오류|body]]로 [[5km]] 까지 [[너무 높게|body]] 찍혀서\n다시 끼고 [[정상화|key]]\n[[놀랬네잉|feel]]',
+  photos:['img/photo1.jpg','img/photo2.jpg','img/photo3.jpg'],photoCaps:['토요일 아침','ROR 프리런','달린 뒤 만난 고양이']};
+// ---------- look: a live sports broadcast from an empty athletics stadium at blue hour (a real stadium photo: red track, floodlights, navy sky).
+// Clean broadcast graphics on top: lower-third titles, white result panels, a LIVE bug, a news ticker; pages change with a slanted broadcast stinger.
+// Star Runner is never the hero: a tiny runner in a race bib, jogging on the far track or along the ticker (an easter egg)
+const C={navy:'#0E1A2B',navy2:'#1B2C44',brick:'#C2553F',gold:'#D6A64B',white:'#F4F5F7',paper:'rgba(246,247,249,.97)',ink:'#13233A',ink2:'rgba(19,35,58,.58)',line:'rgba(19,35,58,.10)',track:'rgba(19,35,58,.07)',
+  bar:'#8E9BAE',fast:'#C2553F',slow:'#5F86A8',teal:'#2D6E8E',sky:'rgba(230,236,245,.72)'};
+const ZT=['#A7AEB8','#9DB7C6','#79A6BE','#8DB592','#DDAE6A','#CF7C68'];      // zone colours (존 미만 1 2 3 4 5): muted, cool to warm
+const ZD=['#6B727C','#56717F','#3E6F88','#4F7A55','#A06F2A','#A24E3B'];      // the same family, darker, for numbers on light panels
+const hrCol=h=>ZD[DATA.zones.filter(b=>h>=b).length],hrColL=h=>ZT[DATA.zones.filter(b=>h>=b).length];
+const F={hd:'IBM Plex Sans KR',kr:'IBM Plex Sans KR',num:'Oswald'};
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+
+// ---------- utils
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const P=(t,a,b)=>clamp((t-a)/(b-a));
+const eo3=t=>1-Math.pow(1-t,3),eio3=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const mmss=s=>{s=Math.round(s);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+const pace=s=>{s=Math.round(s);return `${Math.floor(s/60)}'${String(s%60).padStart(2,'0')}"`};
+const dsec=s=>{s=Math.round(s);return s>=60?`${Math.floor(s/60)}분 ${s%60}초`:`${s}초`};
+function tx(s,x,y,px,fam,col,{w='',al='left',a=1,ls=0,maxW=0,sh=0}={}){
+  ctx.save();ctx.globalAlpha*=a;ctx.font=`${w} ${px}px "${fam}"`.trim();ctx.textAlign=al;ctx.textBaseline='alphabetic';ctx.letterSpacing=ls+'px';ctx.fillStyle=col;
+  if(sh){ctx.shadowColor=`rgba(4,10,20,${sh})`;ctx.shadowBlur=px*.35;ctx.shadowOffsetY=px*.04}
+  const m=ctx.measureText(s).width;ctx.translate(x,y);if(maxW&&m>maxW)ctx.scale(maxW/m,1);ctx.fillText(s,0,0);ctx.restore()}
+function tw(s,px,fam,w='',ls=0){ctx.save();ctx.font=`${w} ${px}px "${fam}"`.trim();ctx.letterSpacing=ls+'px';const m=ctx.measureText(s).width;ctx.restore();return m}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+// broadcast graphics slide in from the left and settle (fast, tight: a sports package)
+function slide(t,t0,draw,{dx=-60,d=.28}={}){if(t<t0)return;const p=eo3(P(t,t0,t0+d));ctx.save();ctx.globalAlpha*=clamp(p*1.6);ctx.translate(dx*(1-p),0);draw(p);ctx.restore()}
+
+// ---------- the song: a driving breakbeat at 135.5 BPM in E with a heavy sub bass; the big kick lands on every other bar (3.59 7.13 10.67 ...) and the snare
+// on beat three (a half-time backbeat); played from the very start (no edit) with a 1 s fade-out. Pages change on the bar that answers the big kick (5.36 8.90 12.45 15.99 19.53)
+const BT=BEATS.map(b=>b[0]),DB=BEATS.filter(b=>b[1]).map(b=>b[0]);
+const BPER=BT[1]-BT[0],BAR=BPER*4;
+const DBEATS=DRUMS.beats;const SN=DBEATS.filter(b=>b[2]>.9).map(b=>[b[0],Math.min(1,b[2])]),KK=DBEATS.filter(b=>b[1]>.6).map(b=>[b[0],Math.min(1,b[1])]);
+const lastHit=(arr,t)=>{let h=null;for(const x of arr){if(x[0]<=t)h=x;else break}return h};
+const snP=(t,k=.12)=>{const h=lastHit(SN,t);return h&&t-h[0]<1?Math.exp(-(t-h[0])/k)*h[1]:0};
+const kickP=(t,k=.12)=>{const h=lastHit(KK,t);return h&&t-h[0]<1?Math.exp(-(t-h[0])/k)*h[1]:0};
+const fr=t=>Math.max(0,Math.min(1799,Math.floor(t*60)));const bassAt=t=>BASS[fr(t)],loudAt=t=>LOUD[fr(t)];
+const T1=DB[3],T2=DB[5],T3=DB[7],T4=DB[9],T5=DB[11];       // capture 5.36 / splits 8.90 / pace 12.45 / zones 15.99 / ending 19.53 (all of it up by 22 s, then it holds)
+const OUTRO=28.2;
+
+// ---------- images
+const IMG={};[['stadium','jpg'],['blur','jpg'],['garmin','png']].forEach(([n,e])=>{const im=new Image();im.src=n==='blur'?'img/stadium_blur.jpg':`img/${n}.${e}`;IMG[n]=im});
+const PHOTOS=RUN.photos.map(src=>{const im=new Image();im.src=src;return im});
+
+// ---------- data
+const S=DATA.session,TOTD=S.dist,TT=S.time;
+const LAPS=DATA.laps.map(l=>l[1]/(l[0]/1000)),LAPD=DATA.laps.map(l=>l[0]),NL=LAPS.length;
+const LAPR=LAPS.map(s=>Math.round(s));
+const FAST=LAPR.indexOf(Math.min(...LAPR)),SLOW=LAPR.indexOf(Math.max(...LAPR));
+const lapLabel=i=>LAPD[i]>=990?`${i+1}km`:`${(LAPD.slice(0,i+1).reduce((a,b)=>a+b,0)/1000).toFixed(2)}km`;
+const MAXP=(DATA.maxPace&&DATA.maxPace.sec)||Math.min(...LAPS),MAXD=(DATA.maxPace&&DATA.maxPace.dist)||TOTD;
+const PSER=DATA.paceSeries||[];const PSORT=PSER.map(x=>x[1]).sort((a,b)=>a-b);const P98=PSORT.length?PSORT[Math.floor(PSORT.length*.98)]:Math.max(...LAPS);
+const PLO=Math.floor((Math.min(MAXP,PSORT[0]||MAXP,...LAPS)-8)/10)*10,PHI=Math.ceil((Math.max(P98,...LAPS)+10)/10)*10;
+const AVGP=TT/(TOTD/1000);
+const SPLIT_LINE=(()=>{const sp=Math.max(...LAPR)-Math.min(...LAPR);const last=LAPR[NL-1];
+  const full=LAPR.filter((_,i)=>LAPD[i]>=990),h=Math.floor(full.length/2),avg=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);
+  const faster=full.length>=4&&avg(full.slice(0,h))>avg(full.slice(h))+5;const lastLbl=LAPD[NL-1]>=990?'마지막 1km':`마지막 ${(LAPD[NL-1]/1000).toFixed(2)}km`;
+  if(sp<=20)return'흔들림 없이 같은 리듬으로';if(last===Math.min(...LAPR))return faster?`갈수록 빨라지고 ${lastLbl}는 스퍼트`:`${lastLbl}는 스퍼트`;
+  return faster?'갈수록 빨라진 러닝':'구간마다 리듬을 바꿔 가며'})();
+const ZS=DATA.zoneSec,ZTOT=ZS.reduce((a,b)=>a+b,0),ZMAX=Math.max(...ZS);const ZTOP=ZS.slice(1).indexOf(Math.max(...ZS.slice(1)))+1;
+const ZONE_LINE=`가장 오래 머문 구간은 ${ZTOP}존 ${Math.round(ZS[ZTOP]/ZTOT*100)}%`;
+const zRange=i=>i===0?`${DATA.zones[0]-1} 이하`:i<5?`${DATA.zones[i-1]}~${DATA.zones[i]-1}`:`${DATA.zones[4]} 이상`;
+const BRK=DATA.breaks||[];
+const BREAK_LINE=BRK.length?`중간에 ${BRK.length}번 멈춤 ${dsec(BRK.reduce((a,b)=>a+b.dur,0))}`:'중간 멈춤 없이 연속 달리기';
+const SK=Math.min(NL-1,Math.floor(MAXD/1000));
+const SPRINT_T=SK===NL-1&&LAPR[NL-1]===Math.min(...LAPR)?'마지막 구간 스퍼트':SK===NL-1?'마지막 구간 가장 빠른 순간':`${SK+1}km 구간 가장 빠른 순간`;
+
+// ---------- backgrounds
+// the stadium at blue hour: a slow push-in; the two floodlights breathe with the kick; a faint haze drifts; the sky darkens at the top for the titles
+const LIGHTS=[[188,752,1],[845,996,.7]];
+function glows(t,a=1){LIGHTS.forEach(([x,y,s],i)=>{const k=.55+.25*kickP(t,.18)+.08*Math.sin(t*1.3+i);const r=260*s;const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,`rgba(255,246,222,${.42*k*a})`);g.addColorStop(.35,`rgba(255,236,200,${.14*k*a})`);g.addColorStop(1,'rgba(255,236,200,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r)})}
+function bgStadium(t,{top=.45,bottom=0}={}){const s=1+.045*t/30;ctx.save();ctx.translate(540,1250);ctx.scale(s,s);ctx.drawImage(IMG.stadium,-540,-1250,1080,1920);ctx.restore();
+  ctx.save();ctx.globalCompositeOperation='screen';glows(t);ctx.restore();
+  const hz=ctx.createLinearGradient(0,1060,0,1260);hz.addColorStop(0,'rgba(180,200,230,0)');hz.addColorStop(.6,`rgba(180,200,230,${.07+.03*Math.sin(t*.7)})`);hz.addColorStop(1,'rgba(180,200,230,0)');ctx.fillStyle=hz;ctx.fillRect(0,1060,W,200);
+  const sc=ctx.createLinearGradient(0,0,0,700);sc.addColorStop(0,`rgba(6,12,24,${top})`);sc.addColorStop(1,'rgba(6,12,24,0)');ctx.fillStyle=sc;ctx.fillRect(0,0,W,700);
+  if(bottom>0){const g=ctx.createLinearGradient(0,1500,0,H);g.addColorStop(0,'rgba(6,12,24,0)');g.addColorStop(1,`rgba(6,12,24,${bottom})`);ctx.fillStyle=g;ctx.fillRect(0,1500,W,H-1500)}}
+// the data pages: the same stadium, out of focus and dimmed, so the white panels read first
+function bgBlur(t){const s=1.04+.02*Math.sin(t*.2);ctx.save();ctx.translate(540,960);ctx.scale(s,s);ctx.drawImage(IMG.blur,-540,-960,1080,1920);ctx.restore();
+  ctx.save();ctx.globalCompositeOperation='screen';glows(t,.55);ctx.restore()}
+// the LIVE bug (top left) and the clock bug (top right) on every page
+function bugs(t){const a=P(t,.2,.6);if(a<=0)return;ctx.save();ctx.globalAlpha*=a;
+  ctx.fillStyle=C.brick;rr(60,74,112,44,6);ctx.fill();const blink=.55+.45*Math.cos(t*Math.PI*2*BPER/BAR*2);ctx.fillStyle=`rgba(255,255,255,${blink})`;ctx.beginPath();ctx.arc(84,96,7,0,7);ctx.fill();
+  tx('LIVE',100,108,28,F.num,'#fff',{w:'700',ls:2});ctx.fillStyle='rgba(14,26,43,.78)';rr(176,74,250,44,6);ctx.fill();tx(S.dateShort||S.dateLong.split(' ').slice(0,2).join(' '),196,106,24,F.kr,C.white,{w:'700',maxW:214});
+  ctx.restore()}
+// the news ticker at the bottom of the data pages (the run in one line); Star Runner jogs along its top edge
+const TICK_Y=1700;
+function ticker(t){const y=TICK_Y,h=56;ctx.fillStyle='rgba(14,26,43,.92)';ctx.fillRect(0,y,W,h);ctx.fillStyle=C.brick;ctx.fillRect(0,y,W,4);
+  const s=`${RUN.title}     ${(TOTD/1000).toFixed(2)}km     ${mmss(TT)}     평균페이스 ${pace(AVGP)}     평균심박수 ${S.avgHR}bpm     ${RUN.memo}     `;const sw=tw(s,28,F.kr,'700');
+  ctx.save();ctx.beginPath();ctx.rect(200,y,W-200,h);ctx.clip();const off=(t*90)%sw;for(let x=200-off;x<W;x+=sw)tx(s,x,y+40,28,F.kr,C.white,{w:'700'});ctx.restore();
+  ctx.fillStyle=C.brick;ctx.fillRect(0,y,190,h);tx('오늘의 러닝',95,y+39,26,F.kr,'#fff',{al:'center',w:'700'})}
+// lower-third style page title: a navy plate with a brick edge wipes in, then the small sub line
+function header(t,t0,title,sub){if(t<t0)return;const p=eo3(P(t,t0,t0+.3)),q=eo3(P(t,t0+.15,t0+.45));const w=tw(title,60,F.hd,'700')+80;
+  ctx.save();ctx.fillStyle=C.navy;rr(60,160,w*p,100,4);ctx.fill();ctx.fillStyle=C.brick;ctx.fillRect(60,160,14,100);
+  ctx.beginPath();ctx.rect(60,160,w*p,100);ctx.clip();tx(title,104,232,60,F.hd,'#fff',{w:'700'});ctx.restore();
+  if(q>0){const sw=tw(sub,30,F.kr,'700')+48;ctx.save();ctx.fillStyle='rgba(244,245,247,.94)';rr(60,266,sw*q,56,4);ctx.fill();ctx.beginPath();ctx.rect(60,266,sw*q,56);ctx.clip();tx(sub,84,304,30,F.kr,C.ink,{w:'700'});ctx.restore()}}
+// the stinger between pages: a slanted brick and navy band sweeps across and covers the cut (the scene underneath changes right at t0)
+function stinger(t,t0){const p=P(t,t0-.3,t0+.3);if(p<=0||p>=1)return;const L=lerp(-2400,1700,eio3(p)),Wd=2000,Sk=520;
+  const poly=(a,b,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(a,0);ctx.lineTo(b,0);ctx.lineTo(b-Sk,H);ctx.lineTo(a-Sk,H);ctx.closePath();ctx.fill()};
+  poly(L-90,L,C.brick);poly(L,L+Wd,C.navy);poly(L+Wd,L+Wd+70,C.brick);poly(L+Wd+70,L+Wd+82,'#fff');
+  ctx.save();ctx.globalAlpha=.06;for(let k=0;k<30;k++){const x=L+k*70;poly(x,x+30,'#fff')}ctx.restore()}
+// a clean white result panel (readability first)
+function panel(x,y,w,h,p=1){if(p<=0)return;ctx.save();ctx.globalAlpha*=p;ctx.shadowColor='rgba(2,8,18,.45)';ctx.shadowBlur=36;ctx.shadowOffsetY=14;ctx.fillStyle=C.paper;rr(x,y,w,h*p,10);ctx.fill();ctx.restore();
+  ctx.save();ctx.globalAlpha*=p;ctx.fillStyle=C.brick;ctx.fillRect(x,y,w*p,6);ctx.restore()}
+
+// ---------- Star Runner in a race bib (live 3D, motions from the shared library SRM). Only ever small: an easter egg
+const DPX=330;let DR=null,GLC=null;const PXU=s=>462*s;     // screen px per world unit at a given scale (verified: 62 px = 0.42 units at 0.32)
+function drawSR(cx,feetY,sc){if(!DR)return;const [gw,gh]=DR.size;const k=sc*240/DPX;ctx.drawImage(GLC,cx-gw*k/2,feetY-gh*DR.feet*k,gw*k,gh*k)}
+// the track lane he jogs on in the stadium photo: lane centre y and his scale grow toward the camera (lane width ~ 52 px at the left edge, ~150 at the right; he stays about one lane tall)
+const laneY=x=>1320+.365*(x-200),SA=.13,SB=.000225,laneSc=x=>SA+SB*x;      // his height ~ one lane width: tiny on the far side
+// constant world speed V along the lane: screen speed grows with the scale (closed form), distance run = V*t, so the feet never slide
+const laneX=(x0,V,dt)=>((SA+SB*x0)*Math.exp(V*462*SB*dt)-SA)/SB;
+// opening: jogs in from the left on the far lanes and out to the right
+function introSR(t){const t0=.7,V=2.3;if(t<t0)return null;const x=laneX(-70,V,t-t0);if(x>1150)return null;return{x,y:laneY(x),sc:laneSc(x),st:SRM.run(V*(t-t0),{yaw:72})}}
+// ending: jogs in, slows down past the line, cheers, takes a bow, stretches, sways to the beat, waves goodbye at the very end
+const E0=T5+BPER,EV=2.3,ESTOP=E0+3.0;const EX=laneX(-70,EV,ESTOP-E0);
+function endSR(t){if(t<E0)return null;const run=(u)=>SRM.run(EV*Math.min(u,ESTOP-E0),{yaw:72});
+  const x=laneX(-70,EV,Math.min(t,ESTOP)-E0)+(t>ESTOP?14*eo3(P(t,ESTOP,ESTOP+.4)):0);
+  const st=SRM.seq(t,[[E0,(u)=>run(u)],[ESTOP,(u,tt)=>SRM.cheer(u,{yaw:10})],[ESTOP+2.4,(u)=>SRM.bow(u/1.2,{yaw:10})],[ESTOP+3.7,(u,tt)=>SRM.idle(tt,{yaw:14})],
+    [ESTOP+4.6,(u)=>SRM.stretch(u/1.6,{yaw:10})],[ESTOP+6.3,(u,tt)=>SRM.sway(tt,{yaw:10,bpm:67.7})],[OUTRO,(u)=>SRM.wave(u,{yaw:8})]],.4);
+  return{x,y:laneY(x),sc:laneSc(x),st}}
+// data pages: along the top edge of the ticker; a different little plan on each page (jog through / stop and stretch / sprint / walk and wave)
+const TSC=.26;
+const PLANS={1:[[.3,'run',2.2]],2:[[.25,'run',2.2],[1.3,'stop','stretch',1.5],[2.8,'run',2.2]],3:[[.2,'run',3.6]],4:[[.3,'walk',1.1],[2.2,'stop','wave',1.4]]};
+function tickSR(t){const SC=[T1,T2,T3,T4,T5];let k=0;for(let i=0;i<4;i++)if(t>=SC[i])k=i+1;if(k<1||k>4)return null;const lt=t-SC[k-1],plan=PLANS[k];
+  let x=-70,dist=0;const ent=[];
+  plan.forEach((sg,i)=>{const s0=sg[0],s1=i+1<plan.length?plan[i+1][0]:99;const xs=x,ds=dist;
+    if(sg[1]==='stop'){ent.push([s0,(u,tt)=>sg[2]==='stretch'?SRM.stretch(u/sg[3],{yaw:15}):SRM.wave(u,{yaw:12})])}
+    else{const v=sg[2],mv=sg[1];ent.push([s0,(u)=>mv==='walk'?SRM.walk(ds+v*u,{yaw:80}):SRM.run(ds+v*u,{yaw:80})]);
+      const dt=clamp(lt-s0,0,s1-s0);x=xs+v*PXU(TSC)*dt;dist=ds+v*dt;return}
+  });
+  if(lt<plan[0][0])return null;const st=SRM.seq(lt,ent,.35);return{x,y:TICK_Y,sc:TSC,st}}
+function srState(t){return t<T1?introSR(t):t>=T5?endSR(t):tickSR(t)}
+
+// ---------- 0 ~ T1: the stadium at blue hour: the title in the sky, the three photos as broadcast camera feeds, a tiny Star Runner jogging on the far lane
+function sceneIntro(t){bgStadium(t,{top:.55});const b=BT;
+  slide(t,b[0]+.05,()=>{ctx.fillStyle=C.brick;ctx.fillRect(60,214,8,40);tx('오늘의 러닝',84,248,38,F.hd,C.white,{w:'700',sh:.6})});
+  slide(t,b[1],p=>tx(RUN.title,56,380,132,F.hd,'#fff',{w:'700',sh:.6}),{dx:-90});
+  slide(t,b[2],()=>{const w=tw(RUN.memo,40,F.hd,'700')+52;ctx.fillStyle=C.brick;rr(60,420,w,64,4);ctx.fill();tx(RUN.memo,86,465,40,F.hd,'#fff',{w:'700'});
+    ctx.fillStyle='rgba(14,26,43,.78)';rr(60+w+12,420,tw(S.dateLong,28,F.kr,'700')+44,64,4);ctx.fill();tx(S.dateLong,60+w+34,462,28,F.kr,C.white,{w:'700'})});
+  // camera feeds: three tiles slide up on the big kicks, a red tally light on the live one
+  const n=Math.min(3,PHOTOS.length),tw_=300,th=380,gap=30,x0=(W-(n*tw_+(n-1)*gap))/2,y0=600;
+  for(let i=0;i<n;i++){const t0=DB[1]+BPER*i*.75;if(t<t0)continue;const p=eo3(P(t,t0,t0+.35));const im=PHOTOS[i];const x=x0+i*(tw_+gap),y=y0+60*(1-p);
+    ctx.save();ctx.globalAlpha*=clamp(p*1.5);ctx.shadowColor='rgba(2,8,18,.6)';ctx.shadowBlur=30;ctx.shadowOffsetY=12;ctx.fillStyle=C.navy;ctx.fillRect(x-6,y-6,tw_+12,th+70);ctx.shadowColor='transparent';
+    if(im&&im.width){const s=Math.max(tw_/im.width,th/im.height),sw=tw_/s,sh=th/s;ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,tw_,th)}
+    const live=Math.floor(Math.max(0,t-DB[2])/BAR)%n===i&&t>=DB[2];ctx.strokeStyle=live?C.brick:'rgba(255,255,255,.18)';ctx.lineWidth=live?6:2;ctx.strokeRect(x-1,y-1,tw_+2,th+2);
+    ctx.fillStyle='rgba(14,26,43,.85)';rr(x+12,y+12,92,34,4);ctx.fill();tx(`CAM ${i+1}`,x+58,y+38,22,F.num,'#fff',{al:'center',w:'500',ls:1});
+    if(live){ctx.fillStyle=C.brick;ctx.beginPath();ctx.arc(x+tw_-24,y+29,9,0,7);ctx.fill()}
+    tx(RUN.photoCaps[i]||'',x+tw_/2,y+th+46,28,F.kr,C.white,{al:'center',w:'700',maxW:tw_-24});ctx.restore()}
+  bugs(t)}
+
+// ---------- T1 ~ T2: the whole Garmin capture on an official result sheet (never zoomed or covered); tags on the left point to the map, title and stats
+const CAP={w:1080,h:1431};
+function sceneCapture(t){bgBlur(t);header(t,T1,'오늘의 기록','가민 커넥트 공식 기록 그대로');
+  const cw=600,ch=cw*CAP.h/CAP.w,x=1010-cw,y=410;const p=eo3(P(t,T1+.05,T1+.4));
+  panel(x-24,y-30,cw+48,ch+54,p);ctx.save();ctx.globalAlpha*=p;ctx.drawImage(IMG.garmin,x,y,cw,ch);ctx.restore();
+  const REG=[[0,.42,'지도'],[.445,.575,'제목'],[.585,1,'기록']];
+  REG.forEach(([a,b,lab],i)=>{const t0=T1+BPER*(1+i*.6);const cy=y+(a+b)/2*ch;slide(t,t0,()=>{ctx.fillStyle=C.navy;rr(60,cy-34,170,68,4);ctx.fill();ctx.fillStyle=C.brick;ctx.fillRect(60,cy-34,10,68);
+      tx(lab,152,cy+13,36,F.hd,'#fff',{al:'center',w:'700'});ctx.strokeStyle='rgba(244,245,247,.85)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(236,cy);ctx.lineTo(x-38,cy);ctx.stroke();
+      ctx.fillStyle='rgba(244,245,247,.95)';ctx.beginPath();ctx.moveTo(x-30,cy);ctx.lineTo(x-48,cy-11);ctx.lineTo(x-48,cy+11);ctx.closePath();ctx.fill()})});
+  ticker(t);bugs(t)}
+
+// ---------- T2 ~ T3: splits as a broadcast leaderboard, 1km at the top to the last km at the bottom (longer bar = faster); the fastest in brick, the slowest in steel blue
+function sceneSplits(t){bgBlur(t);header(t,T2,'구간 기록','1km마다 걸린 시간  막대가 길수록 빠름');
+  const CX=60,CY=370,CW=960,CH=1290;panel(CX,CY,CW,CH,eo3(P(t,T2,T2+.3)));
+  const top=CY+46,rh=Math.min(92,820/NL);const BX=CX+210,BW=500,NX=CX+CW-40;const lo=Math.min(...LAPS)-20,hi=Math.max(...LAPS)+10;
+  LAPS.forEach((s,k)=>{const t0=T2+.15+k*BPER*.36;if(t<t0)return;const p=eo3(P(t,t0,t0+.35));const y=top+k*rh+rh/2;const isF=k===FAST,isS=k===SLOW;const L=lerp(.4,1,(hi-s)/(hi-lo))*BW;const col=isF?C.fast:isS?C.slow:C.bar;
+    if(k>0){ctx.fillStyle=C.line;ctx.fillRect(CX+36,y-rh/2,CW-72,2)}
+    ctx.save();ctx.globalAlpha*=clamp(p*2);const lb=lapLabel(k).replace('km','');ctx.fillStyle=isF?C.fast:C.navy;rr(CX+36,y-26,lb.length>2?132:92,52,4);ctx.fill();
+    tx(lb,CX+36+(lb.length>2?66:46)-12,y+16,40,F.num,'#fff',{al:'center',w:'700'});tx('km',CX+36+(lb.length>2?66:46)+tw(lb,40,F.num,'700')/2-6,y+15,20,F.kr,'rgba(255,255,255,.8)',{w:'700'});ctx.restore();
+    ctx.fillStyle=C.track;ctx.fillRect(BX,y-14,BW,28);ctx.fillStyle=col;ctx.fillRect(BX,y-14,Math.max(24,L*p),28);
+    const a=P(t,t0+.2,t0+.4);tx(pace(s),NX,y+18,52,F.num,isF?C.fast:isS?C.slow:C.ink,{al:'right',w:'500',a});
+    if((isF||isS)&&a>0){const lw=tw(isF?'가장 빠름':'가장 느림',22,F.kr,'700')+20;const lx=Math.min(BX+L+12,BX+BW-lw);ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=col;rr(lx,y-15,lw,30,4);ctx.fill();ctx.restore();tx(isF?'가장 빠름':'가장 느림',lx+10,y+8,22,F.kr,'#fff',{w:'700',a})}});
+  const ft=T2+BPER*3.6;slide(t,ft,()=>{ctx.fillStyle=C.ink;ctx.fillRect(CX+36,CY+CH-260,CW-72,3);
+    tx('평균페이스',CX+40,CY+CH-190,28,F.kr,C.ink2,{w:'700'});tx(pace(AVGP),CX+36,CY+CH-60,124,F.num,C.ink,{w:'700'});
+    tx('가장 빠른 구간과 느린 구간 차이',CX+CW-40,CY+CH-190,28,F.kr,C.ink2,{al:'right',w:'700'});tx(dsec(LAPR[SLOW]-LAPR[FAST]),CX+CW-40,CY+CH-80,72,F.hd,C.fast,{al:'right',w:'700'})},{dx:-40});
+  ticker(t);bugs(t)}
+
+// ---------- T3 ~ T4: the real pace line on a clean panel; the km of the fastest moment lit in brick and drawn slowly; a dark caption card stays to the end
+const GX0=200,GX1=980,GY0=560,GY1=1010;
+const gx=d=>GX0+d/TOTD*(GX1-GX0),gy=p=>GY0+clamp((p-PLO)/(PHI-PLO))*(GY1-GY0);
+function sceneWave(t){bgBlur(t);header(t,T3,'페이스 그래프',`${(TOTD/1000).toFixed(2)}km 실제 페이스`);
+  panel(60,370,960,1290,eo3(P(t,T3,T3+.3)));
+  const WS=[];let c=T3+.15;for(let k=0;k<NL;k++){WS.push(c);c+=k===SK?BPER*2:BPER/4}
+  const SK0=WS[SK],SK1=SK0+BPER*2;const kEnd=k=>k<NL-1?(k+1)*1000:TOTD;
+  const revAt=tt=>{let d=0;for(let k=0;k<NL;k++){const q=k===SK?Math.pow(P(tt,SK0,SK1),1.3):eo3(P(tt,WS[k],WS[k]+.22));if(q>0)d=Math.max(d,lerp(k*1000,kEnd(k),q))}return d};
+  const sp=t>=SK0?1:0;
+  for(let p=Math.ceil(PLO/60)*60;p<=PHI;p+=60){const y=gy(p);ctx.fillStyle=C.line;ctx.fillRect(GX0,y-1,GX1-GX0,2);tx(pace(p),GX0-16,y+10,30,F.num,C.ink2,{al:'right',w:'500'})}
+  ctx.fillStyle=C.ink;ctx.fillRect(GX0,GY1+10,GX1-GX0,3);
+  for(let k=0;k<=NL;k++){if(k<NL&&k*1000>TOTD-700)continue;const x=gx(Math.min(k*1000,TOTD));tx(k===NL?`${(TOTD/1000).toFixed(2)}km`:String(k),x,GY1+54,30,F.num,C.ink,{al:k===NL?'right':'center',w:'500'})}
+  const sx0=gx(SK*1000),sx1=gx(kEnd(SK));if(sp){ctx.fillStyle='rgba(194,85,63,.11)';ctx.fillRect(sx0,GY0-64,sx1-sx0,GY1-GY0+74)}
+  LAPS.forEach((s,k)=>{if(t<WS[k])return;const x0=gx(k*1000),x1=gx(kEnd(k));const isK=k===SK&&sp;tx(pace(s),(x0+x1)/2,GY0-28,isK?32:26,F.num,isK?C.fast:C.ink2,{al:'center',w:'500'})});
+  const dR=revAt(t);const pts=PSER.filter(q=>q[0]<=dR).map(q=>[gx(q[0]),gy(q[1]),q[0]]);
+  if(pts.length>1){ctx.save();ctx.beginPath();ctx.moveTo(pts[0][0],GY1+10);pts.forEach(q=>ctx.lineTo(q[0],q[1]));ctx.lineTo(pts[pts.length-1][0],GY1+10);ctx.closePath();ctx.fillStyle='rgba(19,35,58,.07)';ctx.fill();
+    ctx.strokeStyle=C.ink;ctx.lineWidth=4;ctx.lineJoin='round';ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore()}
+  if(sp){const pk=pts.filter(q=>q[2]>=SK*1000-30&&q[2]<=kEnd(SK));if(pk.length>1){ctx.save();ctx.strokeStyle=C.fast;ctx.lineWidth=6;ctx.lineJoin='round';ctx.beginPath();pk.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore()}}
+  if(t>=SK1){const near=PSER.reduce((a,q)=>Math.abs(q[0]-MAXD)<Math.abs(a[0]-MAXD)?q:a,PSER[0]||[MAXD,MAXP]);const x=gx(near[0]),y=gy(near[1]);
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fill();ctx.fillStyle=C.fast;ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill();
+    slide(t,SK1+BPER*.5,()=>{const cx=100,cy=1110;ctx.fillStyle=C.navy;rr(cx,cy,620,190,6);ctx.fill();ctx.fillStyle=C.brick;ctx.fillRect(cx,cy,10,190);tx(SPRINT_T,cx+40,cy+54,32,F.hd,'#fff',{w:'700'});
+      tx('순간 최고',cx+40,cy+140,24,F.kr,'rgba(244,245,247,.7)',{w:'700'});tx(pace(MAXP),cx+156,cy+164,88,F.num,'#EBA08F',{w:'500'});tx(`${lapLabel(SK)} 구간`,cx+590,cy+100,24,F.kr,'rgba(244,245,247,.7)',{al:'right',w:'700'});tx(pace(LAPS[SK]),cx+590,cy+162,52,F.num,'#fff',{al:'right',w:'500'})})}
+  const rb=[T3+BPER*4,T3+BPER*4.5,T3+BPER*5];
+  [['평균페이스',pace(AVGP),C.ink],['최고 페이스',pace(MAXP),C.fast],['총 거리',(TOTD/1000).toFixed(2)+'km',C.teal]].forEach(([l,v,c],i)=>slide(t,rb[i],()=>{tx(l,100+i*310,1384,26,F.kr,C.ink2,{w:'700'});tx(v,96+i*310,1468,76,F.num,c,{w:'500'})},{dx:-30}));
+  slide(t,rb[2]+BPER,()=>tx(SPLIT_LINE,100,1568,40,F.hd,C.ink,{w:'700'}),{dx:-30});
+  ticker(t);bugs(t)}
+
+// ---------- T4 ~ T5: heart rate zones (Garmin order 5존 -> 존 미만), muted zone colours; average and max big in the darker tone of their zone
+function sceneZones(t){bgBlur(t);header(t,T4,'심박존별 시간','가민 심박존 기준');
+  panel(60,370,960,1290,eo3(P(t,T4,T4+.3)));
+  [5,4,3,2,1,0].forEach((z,r)=>{const t0=T4+.1+r*BPER/3;if(t<t0)return;const p=eo3(P(t,t0,t0+.35));const y=430+r*108;const sec=ZS[z];
+    ctx.fillStyle=ZT[z];rr(100,y,124,56,4);ctx.fill();tx(z?`${z}존`:'존 미만',162,y+39,z?30:22,F.hd,'#fff',{al:'center',w:'700'});tx(zRange(z),162,y+88,20,F.kr,C.ink2,{al:'center',w:'700'});
+    const L=sec>0?Math.max(14,500*sec/ZMAX):0;ctx.fillStyle=C.track;ctx.fillRect(250,y+12,500,32);if(L>0){ctx.fillStyle=ZT[z];ctx.fillRect(250,y+12,Math.max(14,L*p),32)}
+    const a=P(t,t0+.15,t0+.35);tx(mmss(sec),980,y+42,48,F.num,sec>0?C.ink:'rgba(19,35,58,.3)',{al:'right',w:'500',a});tx(`${Math.round(sec/ZTOT*100)}%`,980-tw(mmss(sec),48,F.num,'500')-14,y+40,26,F.kr,ZD[z],{al:'right',w:'700',a})});
+  const hb=[T4+BPER*1.5,T4+BPER*1.8];
+  [['평균심박수',S.avgHR],['최대심박수',S.maxHR]].forEach(([l,v],k)=>slide(t,hb[k],()=>{const al=k?'right':'left',x=k?980:100;ctx.fillStyle=C.line;ctx.fillRect(k?560:100,1100,420,3);tx(l,x,1160,28,F.kr,C.ink2,{al,w:'700'});
+    const vw=tw(String(v),132,F.num,'500'),uw=tw('bpm',30,F.kr,'700');tx(String(v),k?x-uw-12:x,1300,132,F.num,hrCol(v),{al,w:'500'});tx('bpm',k?x:x+vw+12,1300,30,F.kr,C.ink2,{al,w:'700'})},{dx:k?40:-40}));
+  slide(t,hb[1]+BPER*.5,()=>{tx(ZONE_LINE,100,1430,44,F.hd,C.ink,{w:'700'});tx(BREAK_LINE,100,1490,28,F.kr,BRK.length?C.fast:C.ink2,{w:'700'})},{dx:-30});
+  ticker(t);bugs(t)}
+
+// ---------- T5 ~ 30: back in the stadium: the title in the sky with a 완주 tag, the results board, the memo on a white panel; the track stays open below
+// for the tiny Star Runner's finish (jog in, cheer, bow, stretch, sway, wave). Everything is up by 22 s and holds to the end
+function memoStyle(){const COL={num:'#A9741E',body:C.brick,plan:C.teal,feel:'#3E6F9E',key:C.ink};
+  return{px:46,headScale:1.1,glow:0,k:0,
+    font:(px,kind)=>kind==='num'?`500 ${Math.round(px*1.02)}px "${F.num}"`:`${kind?'700':'500'} ${px}px "${F.kr}"`,
+    color:(kind,k)=>!kind?C.ink:k>.5?COL[kind]:C.ink,
+    decorate:(c,kind,x,y,w,px,k)=>{if(k<=0)return;c.save();c.lineCap='round';
+      if(kind==='plan'){c.fillStyle='rgba(45,110,142,.16)';c.fillRect(x-5,y-px*.8,(w+10)*k,px*1.04)}
+      else if(kind==='body'){c.strokeStyle=C.brick;c.lineWidth=3.5;c.beginPath();for(let i=0;i<=w*k;i+=3){const yy=y+10+Math.sin(i*.25)*3;i?c.lineTo(x+i,yy):c.moveTo(x+i,yy)}c.stroke()}
+      else if(kind==='feel'){c.strokeStyle='#3E6F9E';c.lineWidth=3;c.beginPath();c.moveTo(x,y+10);c.lineTo(x+w*k,y+10);c.stroke()}
+      else if(kind==='num'){c.fillStyle='rgba(214,166,75,.22)';c.fillRect(x-6,y-px*.82,(w+12)*k,px*1.06)}
+      else{c.fillStyle=C.ink;c.fillRect(x,y+9,w*k,4)}c.restore()}}}
+let ML=null;
+function sceneEnd(t){bgStadium(t,{top:.6});
+  slide(t,T5+.05,()=>{ctx.fillStyle=C.brick;ctx.fillRect(60,154,8,40);tx('오늘의 러닝',84,188,36,F.hd,C.white,{w:'700',sh:.6})});
+  slide(t,T5+BPER*.4,()=>tx(RUN.title,56,300,112,F.hd,'#fff',{w:'700',sh:.6}),{dx:-80});
+  // 완주 tag: brick plate with a small checkered flag strip
+  slide(t,T5+BPER*.8,()=>{const x=56+tw(RUN.title,112,F.hd,'700')+30,y=212,w=190,h=96;ctx.fillStyle=C.brick;rr(x,y,w,h,6);ctx.fill();
+    for(let i=0;i<4;i++)for(let j=0;j<6;j++){ctx.fillStyle=(i+j)%2?'#fff':C.navy;ctx.fillRect(x+12+i*10,y+18+j*10,10,10)}
+    tx('완주',x+122,y+66,48,F.hd,'#fff',{al:'center',w:'700'})},{dx:40});
+  // results board
+  const CR=[['총 거리',(TOTD/1000).toFixed(2),'km',C.white],['달린시간',mmss(TT),'',C.white],['평균페이스',pace(AVGP),'',C.gold],
+    ['평균심박수',String(S.avgHR),'bpm',hrColL(S.avgHR)],['최대심박수',String(S.maxHR),'bpm',hrColL(S.maxHR)],['칼로리',String(S.kcal),'kcal',C.white]];
+  slide(t,T5+BPER*1.1,()=>{ctx.save();ctx.shadowColor='rgba(2,8,18,.5)';ctx.shadowBlur=30;ctx.fillStyle='rgba(14,26,43,.86)';rr(56,350,968,300,8);ctx.fill();ctx.restore();ctx.fillStyle=C.brick;ctx.fillRect(56,350,968,6);
+    ctx.fillStyle='rgba(244,245,247,.12)';ctx.fillRect(56,500,968,2);[378,700].forEach(x=>ctx.fillRect(x,376,2,250))},{dx:-40});
+  CR.forEach(([l,v,u,c],i)=>{const t0=T5+BPER*(1.2+.2*i);const col=i%3,row=Math.floor(i/3);const x=90+col*322,y=404+row*150;
+    slide(t,t0,()=>{tx(l,x,y,24,F.kr,'rgba(244,245,247,.66)',{w:'700'});const vw=tw(v,70,F.num,'500');tx(v,x-2,y+80,70,F.num,c,{w:'500'});if(u)tx(u,x+vw+8,y+78,24,F.kr,'rgba(244,245,247,.66)',{w:'700'})},{dx:-24})});
+  // memo
+  const mt=T5+BPER*2.6,x=56,y=690,w=968,h=540;
+  slide(t,mt,()=>{panel(x,y,w,h,1);ctx.fillStyle=C.navy;rr(x+36,y+40,180,52,4);ctx.fill();tx('러닝 메모',x+126,y+76,28,F.hd,'#fff',{al:'center',w:'700'})},{dx:-40});
+  if(t>=mt){const MLN=MemoEmphasis.parse(RUN.review,RUN.reviewMarks);const mo=memoStyle();
+    if(!ML){for(let px=50;px>=32;px-=2){mo.px=px;if(MLN.every(l=>MemoEmphasis.width(ctx,l,mo)<=w-110)){ML={px};break}}if(!ML)ML={px:32}}mo.px=ML.px;
+    const lh=ML.px*1.55,top=y+110+(h-110-MLN.length*lh)/2+ML.px*.9;
+    MLN.forEach((ln,i)=>{const t1=mt+.15+.14*i;if(t<t1)return;const p=eo3(P(t,t1,t1+.25));mo.k=eo3(P(t,t1+.2,t1+.5));ctx.save();ctx.globalAlpha*=p;ctx.translate(-30*(1-p),0);MemoEmphasis.drawLine(ctx,ln,540,top+i*lh,mo);ctx.restore()})}
+  bugs(t)}
+
+// ---------- timeline
+const SCENES=[[0,sceneIntro],[T1,sceneCapture],[T2,sceneSplits],[T3,sceneWave],[T4,sceneZones],[T5,sceneEnd]];
+function render(t){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none';ctx.fillStyle=C.navy;ctx.fillRect(0,0,W,H);
+  const sr=srState(t);if(DR&&sr)DR.draw(sr.st,{azim:.12});
+  let k=0;SCENES.forEach(([s],i)=>{if(t>=s)k=i});SCENES[k][1](t);
+  if(sr){ctx.save();ctx.globalAlpha=sr.sc<.2?.92:1;ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(sr.x,sr.y+2,46*sr.sc*2.2,7*sr.sc*2.2,0,0,7);ctx.fill();ctx.restore();drawSR(sr.x,sr.y,sr.sc)}
+  SCENES.slice(1).forEach(([s])=>stinger(t,s));
+  const fi=1-P(t,0,.5);if(fi>0){ctx.fillStyle=`rgba(6,12,24,${fi})`;ctx.fillRect(0,0,W,H)}}
+window.render=render;window.DUR=DUR;
+(async()=>{await Promise.all([...Object.values(IMG),...PHOTOS].map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=r})));
+  const fams=[[F.hd,'700'],[F.kr,'500'],[F.num,'500'],[F.num,'700']];
+  await Promise.all(fams.map(([f,w])=>document.fonts.load(`${w} 40px "${f}"`,'가나다ABC123')));await document.fonts.ready;
+  GLC=document.createElement('canvas');DR=await Track3D.init(GLC,{px:DPX});window.READY=true;
+  const q=new URLSearchParams(location.search);if(q.has('t'))render(+q.get('t'));else{const s=performance.now();(function loop(){render(((performance.now()-s)/1000)%DUR);requestAnimationFrame(loop)})()}})();
+</script></body></html>
