@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#1f6feb"/>
+  <path d="M120 176v-40a24 24 0 0 1 24-24h40M392 176v-40a24 24 0 0 0-24-24h-40M120 336v40a24 24 0 0 0 24 24h40M392 336v40a24 24 0 0 1-24 24h-40" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"/>
+  <text x="200" y="300" font-family="Arial, sans-serif" font-size="150" font-weight="700" fill="#fff" text-anchor="middle">A</text>
+  <text x="318" y="318" font-family="Noto Sans CJK KR, Apple SD Gothic Neo, sans-serif" font-size="130" font-weight="700" fill="#cfe0ff" text-anchor="middle">가</text>
+</svg>

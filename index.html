@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f6feb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="캡처번역" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>캡처번역</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>캡처번역</h1>
+      <div class="top-actions">
+        <select id="lang" aria-label="번역할 언어"></select>
+        <button id="settingsBtn" class="icon-btn" aria-label="설정">⚙️</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="dropzone" class="dropzone" tabindex="0">
+        <img id="preview" alt="" hidden />
+        <div id="placeholder" class="placeholder">
+          <div class="big">🖼️</div>
+          <p><b>캡처 이미지를 넣어 주세요</b></p>
+          <p class="hint">붙여넣기 · 사진 선택 · 끌어다 놓기<br />안드로이드: 캡처 후 <b>공유 → 캡처번역</b></p>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button id="pasteBtn" class="btn">📋 붙여넣기</button>
+        <label class="btn">
+          🖼️ 사진 선택
+          <input id="fileInput" type="file" accept="image/*" hidden />
+        </label>
+        <label class="btn">
+          📷 촬영
+          <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+        </label>
+      </div>
+
+      <div id="status" class="status" hidden></div>
+
+      <section id="result" class="result" hidden>
+        <div class="result-head">
+          <span id="srcLang" class="badge"></span>
+          <button id="copyBtn" class="btn small">복사</button>
+        </div>
+        <div id="translated" class="translated"></div>
+        <p id="notes" class="notes" hidden></p>
+        <details>
+          <summary>원문 보기</summary>
+          <pre id="original" class="original"></pre>
+        </details>
+        <button id="retryBtn" class="btn small ghost">다시 번역</button>
+      </section>
+
+      <section class="history">
+        <div class="history-head">
+          <h2>최근 번역</h2>
+          <button id="clearHistory" class="btn small ghost">지우기</button>
+        </div>
+        <ul id="historyList"></ul>
+      </section>
+    </main>
+
+    <dialog id="settings">
+      <form method="dialog" class="settings-form">
+        <h2>설정</h2>
+        <label>
+          Anthropic API 키
+          <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-..." />
+        </label>
+        <p class="hint">
+          키는 이 기기 브라우저에만 저장되고, 번역 요청은 이 기기에서 Anthropic API로 직접 보내집니다.
+          키는 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>에서 만들 수 있어요.
+        </p>
+        <label class="row">
+          <input id="autoCopy" type="checkbox" />
+          번역되면 자동으로 클립보드에 복사
+        </label>
+        <div class="dialog-actions">
+          <button value="cancel" class="btn ghost">닫기</button>
+          <button id="saveSettings" value="save" class="btn primary">저장</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
