@@ -45,8 +45,6 @@ const snP=(t,k=.09)=>{const h=lastHit(SN,t);return h&&t-h[0]<1?Math.exp(-(t-h[0]
 const kkP=(t,k=.12)=>{const h=lastHit(KK,t);return h&&t-h[0]<1?Math.exp(-(t-h[0])/k)*h[1]:0};
 const snSince=t=>{const h=lastHit(SN,t);return h?t-h[0]:9};
 const inCut=t=>CUTSIL.some(([s,d])=>t>=s&&t<s+d);
-// how dark the stage gets on a silent cut: eases in over 40 ms and out over 90 ms, gentle in the first seconds so the opening never looks like it stalls
-const cutDim=t=>{let m=0;for(const [s,d] of CUTSIL){const pk=t<2.5?.3:.5;const v=t<s?0:t<s+.04?(t-s)/.04:t<s+d?1:Math.max(0,1-(t-s-d)/.09);m=Math.max(m,v*pk)}return m};
 const nearDB=x=>DB.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a,DB[0]);
 const beatsFrom=(t0,n)=>{const i=BT.findIndex(b=>b>=t0-.02);return BT.slice(i,i+n)};
 const T1=nearDB(3.2),T2=nearDB(7.4),T3=nearDB(11.65),TJ=nearDB(13.8),T4=nearDB(15.9),T5=nearDB(20.1);
@@ -291,8 +289,9 @@ function render(t){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='n
   const s0=SCENES[k][0];if(k>0&&t<s0+.09){ctx.save();ctx.translate(-(1-P(t,s0,s0+.09))*W*.15,0);SCENES[k][1](t);ctx.restore()}else SCENES[k][1](t);
   ctx.setTransform(1,0,0,1,0,0);drumLane(t,t>=DB[0]?1:0);
   const fl=Math.max(snP(t,.05)*.13,jumpP(t)*.26);if(fl>.005){ctx.fillStyle=`rgba(255,255,255,${fl})`;ctx.fillRect(0,0,W,H)}
-  {const dm=cutDim(t);if(dm>0){ctx.fillStyle=`rgba(0,0,0,${dm})`;ctx.fillRect(0,0,W,H)}}                     // the song's silent cuts: the stage dims softly (a hard black flash looked like a dropped frame on Instagram)
-  const vg=ctx.createRadialGradient(540,900,500,540,960,1250);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H)}
+  if(inCut(t)){ctx.fillStyle='rgba(0,0,0,.9)';ctx.fillRect(0,0,W,H)}                                       // the song's silent cuts: the stage goes dark
+  const vg=ctx.createRadialGradient(540,900,500,540,960,1250);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  const fi=1-eio3(P(t,0,.5));if(fi>0){ctx.fillStyle=`rgba(0,0,0,${fi})`;ctx.fillRect(0,0,W,H)}}   // the video opens with a 0.5 s fade-in from black
 window.render=render;window.DUR=DUR;
 (async()=>{await Promise.all([...Object.values(IMG),...PHOTOS].map(im=>im.complete?0:new Promise(r=>{im.onload=r;im.onerror=r})));
   const fams=[[F.kd,''],[F.num,''],[F.kr,'700'],[F.kr,'900'],[F.mono,'700'],[F.pen,'']];
