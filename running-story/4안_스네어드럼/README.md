@@ -26,6 +26,8 @@
 
 ## 새 기록으로 만들 때
 1. `prep_run.py`, `breaks.py`로 data.js / 캡처는 `cut_memo.py`로 메모를 잘라 `img/garmin.png`, `CAP.h` 확인 / 사진 `img/photo1.jpg` `img/photo2.jpg`
+   - 시계 랩이 1km 자동 랩이 아니고 수동 인터벌(예: 100m 질주)이 섞여 있으면 `python3 -I ../kmsplits.py 파일.fit data.js`로 1km 구간을 기록에서 다시 계산하고 질주 구간(`DATA.sprints`)을 뽑는다. 질주가 있으면 구간 기록 아래에 '100m 질주 3번' 빨간 테이프(각 시간), 페이스 그래프 축에 질주한 자리 표시
+   - 사진이 없으면 `photos:[]`: 오프닝의 사진 컷 대신 큰 드러머가 제목 아래에서 계속 침. 긴 제목은 화면 폭에 맞게 줄어듦
 2. `RUN`(제목·메모·후기) 수정
 3. 노래가 같으면 `beat.js` `drums.js` 그대로. 바꾸면 `music_edit.py` → `drums.py`
 4. `python3 scripts/fonts_b4.py .` → `node scripts/render.js video 60 out.mp4` → `python3 scripts/sfx_b4.py beat.js sfx.wav` → 노래와 섞어 합치기 (3안 README의 ffmpeg 명령과 같음)

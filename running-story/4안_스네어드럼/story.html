@@ -13,7 +13,7 @@ const W=1080,H=1920,DUR=30;
 // ---------- per-run text (title / memo are not in the FIT file)
 const RUN={title:'회복조깅',memo:'10km 뛰려다가 8km까지만',
   review:'10km 뛰려다가 8km까지만\n아직도 근육통이 심하다\n따뜻하게 입어서 그런지 다리가 힘들어서 그런지\n심박수가 급상승 해버렸다\n내일은 하루 더 쉬고 토요일 오전에 뛰어야지',   // keep the memo's own line breaks (\n)
-  photos:['img/photo1.jpg','img/photo2.jpg']};
+  photos:['img/photo1.jpg','img/photo2.jpg']};   // with no photos (photos:[]) the opening keeps the big drummer under the title instead of the photo cuts
 // ---------- look: snare drum stage (black stage, white type, red snare accent)
 const C={bg:'#0A0A0B',white:'#F4F4F2',dim:'rgba(244,244,242,.6)',faint:'rgba(244,244,242,.14)',red:'#FF2D3A',blue:'#5B8CFF',green:'#3DDC84',orange:'#FF8A3D',tape:'#F4F4F2'};
 const ZC=['#7F8891','#AEB6BF','#4AB3F4','#3DDC84','#F5A623','#F0524F'];       // zone colours (존 미만 1 2 3 4 5) on black
@@ -168,16 +168,17 @@ function sceneOpen(t){const d1=DB[0];const b=beatsFrom(d1,4);
   const ph=b[1],ph2=b[2],ph3=b[3];
   const photo=(im,x,y,w,h)=>{const s=Math.max(w/im.width,h/im.height);const sw=w/s,sh=h/s;ctx.save();ctx.filter='grayscale(1) contrast(1.35) brightness(.72)';ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,h);ctx.filter='none';
     ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(255,45,58,${.25+.5*snP(t,.15)})`;ctx.fillRect(x,y,w,h);ctx.restore()};
-  if(t>=ph&&t<ph3)photo(t<ph2?PHOTOS[0]:PHOTOS[1],0,0,W,H);
-  if(t>=ph3){ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,820);ctx.lineTo(0,1080);ctx.closePath();ctx.clip();photo(PHOTOS[0],0,0,W,1080);ctx.restore();
+  const NOPH=PHOTOS.length<2;
+  if(!NOPH&&t>=ph&&t<ph3)photo(t<ph2?PHOTOS[0]:PHOTOS[1],0,0,W,H);
+  if(!NOPH&&t>=ph3){ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,820);ctx.lineTo(0,1080);ctx.closePath();ctx.clip();photo(PHOTOS[0],0,0,W,1080);ctx.restore();
     ctx.save();ctx.beginPath();ctx.moveTo(0,1100);ctx.lineTo(W,840);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.clip();photo(PHOTOS[1],0,840,W,1080);ctx.restore();
     ctx.strokeStyle=C.red;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,1090);ctx.lineTo(W,830);ctx.stroke()}
   // pickup: the drum and the words on the two pickup beats
   const big=t<d1;const dr=big?300:150;const dcy=big?900:330;
-  let hp=null;if(big)hp=drummer(t,540,330,1.75);else hp=drummer(t,930,105,.36);
+  let hp=null;if(big)hp=drummer(t,540,330,1.75);else if(NOPH)hp=drummer(t,540,560,1.25);else hp=drummer(t,930,105,.36);   // no photos: the drummer stays big under the title
   if(big){slamTx(t,BT[0],'오늘의',540,360,120,F.kd,C.white,{al:'center'});slamTx(t,BT[1]||.5,'러닝',540,1610,150,F.kd,C.red,{al:'center'});shock(t,hp[0],hp[1],700)}
   else{// title on the downbeat, memo and date on the last snare
-    tx('오늘의 러닝',90,170,40,F.kd,C.red);slamTx(t,d1,RUN.title,90,330,190,F.kd,C.white);
+    const TPX=Math.min(190,Math.floor(190*900/tw(RUN.title,190,F.kd)));tx('오늘의 러닝',90,170,40,F.kd,C.red);slamTx(t,d1,RUN.title,90,330,TPX,F.kd,C.white);   // a long title shrinks to fit the width
     if(t>=ph3){slamTx(t,ph3,RUN.memo,92,420,46,F.kr,C.white,{w:'900'});tx(S.dateLong,92,480,30,F.kr,C.dim,{w:'700'})}
     shock(t,hp[0],hp[1],800)}}
 
@@ -200,6 +201,10 @@ function sceneSplits(t){header(t,T2,'구간 기록','1km마다 걸린 시간  �
     ctx.fillStyle=col;for(let x=0;x<len;x+=16)ctx.fillRect(210+x,y+8,Math.min(12,len-x),62);           // segmented like a velocity lane
     slamTx(t,t0,pace(s),210+len+22,y+62,56,F.num,col);
     const tg=isF?'가장 빠름':isS?'가장 느림':'';const hs=SNin(T2+4*BPER,T3);if(tg&&t>=(isF?hs[0]:hs[1]||hs[0]||T3)){ctx.save();ctx.translate(320,y+40);ctx.scale(slamIn(t,isF?hs[0]:hs[1]||hs[0]),slamIn(t,isF?hs[0]:hs[1]||hs[0]));tapeLabel(0,10,tg,{bg:'#111',fg:col,px:28,rot:-.03});ctx.restore()}});
+  // short fast intervals on the watch (e.g. 100m sprints): one row of red tape chips under the km rows, landing on the snares
+  const SPR=DATA.sprints||[];if(SPR.length){const hs=SNin(T2+2*BPER,T3);const y=Math.max(420+NL*rh+40,1150);
+    if(t>=(hs[0]||T2+2*BPER)){tx(`${Math.round(SPR.reduce((a,b)=>a+b.dist,0)/SPR.length/10)*10}m 질주 ${SPR.length}번`,90,y+46,36,F.kd,C.red)}
+    SPR.forEach((q,i)=>{const t0=hs[i+1]||(T2+2*BPER+(i+1)*BPER/2);if(t<t0)return;const k=slamIn(t,t0);ctx.save();ctx.translate(480+i*180,y+30);ctx.scale(k,k);tapeLabel(0,10,`${q.sec.toFixed(1)}초`,{bg:C.red,fg:'#fff',px:34,rot:(i%2?.03:-.03)});ctx.restore()})}
   const ft=nearDB(T2+2*BPER*2-.01)+BPER*2;if(t>=ft){slamTx(t,ft,pace(AVGP),90,1440,86,F.num,C.green);tx('평균페이스',92,1340,30,F.kr,C.dim,{w:'700'});
     tx('빠른 1km와 느린 1km 차이',990,1340,30,F.kr,C.dim,{al:'right',w:'700'});slamTx(t,ft,dsec(LAPR[SLOW]-LAPR[FAST]),990,1430,64,F.kd,C.orange,{al:'right'})}}
 
@@ -228,6 +233,9 @@ function sceneWave(t){header(t,T3,'페이스 그래프',`${(TOTD/1000).toFixed(2
       ctx.fillStyle=C.red;ctx.fillRect(-290,-100,580,200);ctx.fillStyle='rgba(0,0,0,.12)';for(let i=0;i<580;i+=7)ctx.fillRect(-290+i,-100,1,200);
       tx(SPRINT_T,-260,-40,38,F.kd,'#fff');tx('순간 최고',-260,50,28,F.kr,'#fff',{w:'900'});tx(pace(MAXP),-118,66,90,F.num,'#111');
       tx(`${lapLabel(SK)} 구간`,262,8,26,F.kr,'#fff',{al:'right',w:'900'});tx(pace(LAPS[SK]),262,66,50,F.num,'#fff',{al:'right'});ctx.restore()}}
+  // where the sprints were: red marks on the axis and one label under it
+  const SPR=DATA.sprints||[];if(SPR.length&&t>=WS[Math.min(NL-1,Math.floor(SPR[0].start/1000))]){SPR.forEach(q=>{const x0=gx(q.start),x1=gx(q.start+q.dist);ctx.fillStyle=C.red;ctx.fillRect(x0,GY1-2,Math.max(6,x1-x0),12)});
+    const xm=(gx(SPR[0].start)+gx(SPR[SPR.length-1].start+SPR[SPR.length-1].dist))/2;tx(`${Math.round(SPR.reduce((a,b)=>a+b.dist,0)/SPR.length/10)*10}m 질주 ${SPR.length}번`,clamp(xm,GX0+150,GX1-150),GY1+86,30,F.kd,C.red,{al:'center'})}
   const rb=beatsFrom(T3+2*BPER-.02,3);
   [['평균페이스',pace(AVGP),C.green],['최고 페이스',pace(MAXP),C.red],['총 거리',(TOTD/1000).toFixed(2)+'km',C.orange]].forEach(([l,v,c],i)=>{if(t<rb[i])return;tx(l,90+i*310,1300,28,F.kr,C.dim,{w:'700'});slamTx(t,rb[i],v,90+i*310,1384,76,F.num,c)});
   if(t>rb[2]+BPER)tx(SPLIT_LINE,540,1520,58,F.pen,C.white,{al:'center'})}
