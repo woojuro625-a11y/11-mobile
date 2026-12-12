@@ -31,6 +31,8 @@
 
 ## 새 기록으로 만들 때
 1. `prep_run.py`, `breaks.py`로 data.js / 캡처는 `cut_memo.py`로 메모를 잘라 `img/garmin.png`, `CAP.h` 확인 / 사진 `img/photo1.jpg` `img/photo2.jpg`
+   - 인터벌(예: 500m x 10, 사이에 휴식 랩)이면 `python3 -I ../kmsplits.py 파일.fit data.js`: 1km 구간을 기록에서 다시 계산하고 `DATA.reps`(반복한 구간)를 넣는다. 그러면 구간 기록 화면이 '500m 10회 반복 페이스'(1회~10회, 반복 평균페이스, 가장 빠른 회와 느린 회 기록 차이)로 바뀌고, 페이스 그래프는 휴식까지 포함한 실제 흐름
+   - 사진이 한 장이면 가운데에 조금 크게. 긴 제목은 화면 폭(엔딩은 '완주' 표지판 앞까지)에 맞게 줄어듦. 마지막 구간이 1km가 안 되면 '마지막 0.71km'처럼 실제 길이로 부름
 2. `RUN`(제목·메모·후기·`reviewMarks`·사진 캡션) 수정
 3. 노래가 같으면 `beat.js` `drums.js` `bass.js` 그대로
 4. `python3 scripts/fonts_b8.py .` (먼저 `fonts/` 폴더) → `node scripts/render.js video 60 out.mp4` (3D라 WebGL 옵션 포함) → `sfx_b8m.py`로 효과음 → `ffmpeg -i music30.wav -i sfx.wav -filter_complex "[0][1]amix=inputs=2:normalize=0,alimiter=limit=0.89" mix.wav` → 영상과 합치기

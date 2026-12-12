@@ -70,16 +70,19 @@ const MAXP=(DATA.maxPace&&DATA.maxPace.sec)||Math.min(...LAPS),MAXD=(DATA.maxPac
 const PSER=DATA.paceSeries||[];const PSORT=PSER.map(x=>x[1]).sort((a,b)=>a-b);const P98=PSORT.length?PSORT[Math.floor(PSORT.length*.98)]:Math.max(...LAPS);
 const PLO=Math.floor((Math.min(MAXP,PSORT[0]||MAXP,...LAPS)-8)/10)*10,PHI=Math.ceil((Math.max(P98,...LAPS)+10)/10)*10;
 const AVGP=TT/(TOTD/1000);
-const SPLIT_LINE=(()=>{const sp=Math.max(...LAPR)-Math.min(...LAPR);const last=LAPR[NL-1],first=LAPR[0];
+// interval sessions (DATA.reps from kmsplits.py, e.g. 500m x 10): the splits page shows the reps instead of the 1 km splits (which mix in the rests)
+const REPS=DATA.reps&&DATA.reps.length>1?DATA.reps:null,RP=REPS?REPS.map(r=>r[1]/(r[0]/1000)):null,RDIST=REPS?Math.round(REPS[0][0]):0;
+const SPLIT_LINE=REPS?`${RDIST}m ${REPS.length}회 모두 ${pace(Math.min(...RP))}~${pace(Math.max(...RP))} 페이스`:(()=>{const sp=Math.max(...LAPR)-Math.min(...LAPR);const last=LAPR[NL-1],first=LAPR[0];
   if(sp<=20)return'흔들림 없이 같은 리듬으로';if(last===Math.min(...LAPR)&&first>=Math.max(...LAPR)-5)return'갈수록 빨라지고 마지막은 스퍼트';
-  if(last===Math.min(...LAPR))return'마지막 1km는 스퍼트';return'구간마다 리듬을 바꿔 가며'})();
+  if(last===Math.min(...LAPR))return(LAPD[NL-1]>=990?'마지막 1km':`마지막 ${(LAPD[NL-1]/1000).toFixed(2)}km`)+'는 스퍼트';return'구간마다 리듬을 바꿔 가며'})();
 const ZS=DATA.zoneSec,ZTOT=ZS.reduce((a,b)=>a+b,0),ZMAX=Math.max(...ZS);const ZTOP=ZS.slice(1).indexOf(Math.max(...ZS.slice(1)))+1;
 const ZONE_LINE=`가장 오래 머문 구간은 ${ZTOP}존 ${Math.round(ZS[ZTOP]/ZTOT*100)}%`;
 const zRange=i=>i===0?`${DATA.zones[0]-1} 이하`:i<5?`${DATA.zones[i-1]}~${DATA.zones[i]-1}`:`${DATA.zones[4]} 이상`;
 const BRK=DATA.breaks||[];
 const BREAK_LINE=BRK.length?`중간에 ${BRK.length}번 멈춤 ${dsec(BRK.reduce((a,b)=>a+b.dur,0))}`:'중간 멈춤 없이 연속 달리기';
 const SK=Math.min(NL-1,Math.floor(MAXD/1000));
-const SPRINT_T=SK===NL-1&&LAPR[NL-1]===Math.min(...LAPR)?'마지막 1km 스퍼트':SK===NL-1?'마지막 1km 가장 빠른 순간':`${SK+1}km 구간 가장 빠른 순간`;
+const LASTL=LAPD[NL-1]>=990?'마지막 1km':`마지막 ${(LAPD[NL-1]/1000).toFixed(2)}km`;   // a short last piece is named by its real length
+const SPRINT_T=SK===NL-1&&LAPR[NL-1]===Math.min(...LAPR)?`${LASTL} 스퍼트`:SK===NL-1?`${LASTL} 가장 빠른 순간`:`${SK+1}km 구간 가장 빠른 순간`;
 
 // ---------- the highway: a photo of an empty city highway at night, zoomed continuously around its vanishing point (forward in the rider's view,
 // backwards when the camera rides in front of Star Runner) with two cross-faded copies, zoom blur and light streaks that grow with the song's speed;
@@ -145,9 +148,9 @@ function runner(t,cx,feetY,sc){if(!DR)return;const [gw,gh]=DR.size;const k=sc*24
 // ---------- 0 ~ T1: the tunnel at night, title, photos as lit panels on the walls
 function sceneIntro(t){road(t,{dim:.1,dir:-1});const b=BT;
   pop(t,b[0]+.05,s=>tx('오늘의 러닝',540,210,40,F.hd,C.amber,{al:'center'}));
-  pop(t,b[1],s=>{ctx.save();ctx.translate(540,350);ctx.scale(s,s);tx(RUN.title,0,0,150,F.hd,C.white,{al:'center'});ctx.restore()});
+  pop(t,b[1],s=>{ctx.save();ctx.translate(540,350);ctx.scale(s,s);tx(RUN.title,0,0,150,F.hd,C.white,{al:'center',maxW:960});ctx.restore()});
   pop(t,b[2],s=>{tx(RUN.memo,540,440,40,F.hd,C.amber,{al:'center'});tx(S.dateLong,540,494,30,F.kr,C.dim,{al:'center',w:'500'})});
-  PHOTOS.forEach((im,i)=>{const t0=b[4+i*2];const cx=i?790:290,cy=880,w=380,h=470;
+  PHOTOS.forEach((im,i)=>{const t0=b[4+i*2];const cx=PHOTOS.length===1?540:i?790:290,cy=880,w=PHOTOS.length===1?440:380,h=PHOTOS.length===1?560:470;   // one photo sits in the middle, a little bigger
     pop(t,t0,s=>{ctx.save();ctx.translate(cx,cy);ctx.scale(s,s);ctx.shadowColor='rgba(255,164,58,.55)';ctx.shadowBlur=40;ctx.fillStyle='#10141B';ctx.fillRect(-w/2-12,-h/2-12,w+24,h+84);ctx.shadowBlur=0;
       const sc=Math.max(w/im.width,h/im.height);const sw=w/sc,sh=h/sc;ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,-w/2,-h/2,w,h);
       ctx.strokeStyle=C.amber;ctx.lineWidth=3;ctx.strokeRect(-w/2-12,-h/2-12,w+24,h+84);tx(RUN.photoCaps[i]||'',0,h/2+52,32,F.kr,C.white,{al:'center',w:'700'});ctx.restore()})});
@@ -167,17 +170,20 @@ function sceneCapture(t){road(t,{dim:.35});header(t,T1,'오늘의 기록','가�
   cockpit(t)}
 
 // ---------- T2 ~ T3 (the riser): splits on the bike's TFT lap screen, 1km to the last km top to bottom, one row per beat, faster and faster
-function sceneSplits(t){road(t,{dim:.35});header(t,T2,'구간 기록','1km마다 걸린 시간  막대가 길수록 빠름');
-  const X=60,Y=360,Wd=960,Hd=860;hud(X,Y,Wd,Hd,'LAP  1KM SPLITS',t,T2);
-  const lo=Math.min(...LAPS)-25,hi=Math.max(...LAPS)+15;const rh=Math.min(88,620/NL);
-  LAPS.forEach((s,k)=>{const t0=T2+.15+k*BPER*.5;const y=Y+80+k*rh;const isF=k===FAST,isS=k===SLOW;const len=lerp(200,520,(hi-s)/(hi-lo));const col=isF?C.red:isS?C.blue:C.amber;
-    if(t<t0)return;const p=eo3(P(t,t0,t0+.25));tx(lapLabel(k),X+40,y+52,34,F.num,C.dim,{w:'600'});
+function sceneSplits(t){road(t,{dim:.35});header(t,T2,'구간 기록',REPS?`${RDIST}m ${REPS.length}회 반복 페이스  막대가 길수록 빠름`:'1km마다 걸린 시간  막대가 길수록 빠름');
+  const X=60,Y=360,Wd=960,Hd=860;hud(X,Y,Wd,Hd,REPS?`REPS  ${RDIST}M x ${REPS.length}`:'LAP  1KM SPLITS',t,T2);
+  const ROWS=REPS?RP:LAPS,NR=ROWS.length,RR=ROWS.map(s=>Math.round(s)),FAST=RR.indexOf(Math.min(...RR)),SLOW=RR.indexOf(Math.max(...RR)),lab=k=>REPS?`${k+1}회`:lapLabel(k);
+  const lo=Math.min(...ROWS)-25,hi=Math.max(...ROWS)+15;const rh=Math.min(88,620/NR);const ST=Math.min(BPER*.5,(T3-T2-1.1)/NR);   // many rows: faster stagger so all are up well before the page changes
+  ROWS.forEach((s,k)=>{const t0=T2+.15+k*ST;const y=Y+80+k*rh;const isF=k===FAST,isS=k===SLOW;const len=lerp(200,520,(hi-s)/(hi-lo));const col=isF?C.red:isS?C.blue:C.amber;
+    if(t<t0)return;const p=eo3(P(t,t0,t0+.25));tx(lab(k),X+40,y+52,34,F.num,C.dim,{w:'600'});
     const segs=Math.round(len/22);for(let j=0;j<segs;j++){const q=clamp(p*segs-j);if(q<=0)break;ctx.fillStyle=col;ctx.globalAlpha=.3+.7*q;rr(X+150+j*22,y+16,16,46,3);ctx.fill();ctx.globalAlpha=1}   // LED segments
     const vt=t0+.18;if(t>=vt){const a=P(t,vt,vt+.2);tx(pace(s),X+150+segs*22+20,y+58,52,F.num,isF?C.red:isS?C.blue:C.white,{w:'800',a});
       if(isF||isS){const tg=isF?'가장 빠름':'가장 느림';ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=col;const ww=tw(tg,22,F.hd)+20;rr(X+Wd-ww-36,y+20,ww,38,8);ctx.fill();tx(tg,X+Wd-36-ww/2,y+47,22,F.hd,'#0A0C10',{al:'center'});ctx.restore()}}});
-  const ft=T2+BPER*4.6;pop(t,ft,s=>{ctx.fillStyle='rgba(120,230,220,.18)';ctx.fillRect(X+30,Y+Hd-150,Wd-60,2);
-    tx('평균페이스',X+40,Y+Hd-104,28,F.kr,C.dim,{w:'700'});tx(pace(AVGP),X+40,Y+Hd-30,80,F.num,C.teal,{w:'800'});
-    tx('빠른 1km와 느린 1km 차이',X+Wd-40,Y+Hd-104,28,F.kr,C.dim,{al:'right',w:'700'});tx(dsec(LAPR[SLOW]-LAPR[FAST]),X+Wd-40,Y+Hd-36,58,F.hd,C.amber,{al:'right'})});
+  const ft=Math.min(T2+BPER*4.6,T2+.15+NR*ST+.3);pop(t,ft,s=>{ctx.fillStyle='rgba(120,230,220,.18)';ctx.fillRect(X+30,Y+Hd-150,Wd-60,2);
+    const avg=REPS?REPS.reduce((a,r)=>a+r[1],0)/(REPS.reduce((a,r)=>a+r[0],0)/1000):AVGP;
+    tx(REPS?`${RDIST}m 반복 평균페이스`:'평균페이스',X+40,Y+Hd-104,28,F.kr,C.dim,{w:'700'});tx(pace(avg),X+40,Y+Hd-30,80,F.num,C.teal,{w:'800'});
+    const dif=REPS?Math.max(...REPS.map(r=>r[1]))-Math.min(...REPS.map(r=>r[1])):RR[SLOW]-RR[FAST];
+    tx(REPS?'가장 빠른 회와 느린 회 기록 차이':'빠른 1km와 느린 1km 차이',X+Wd-40,Y+Hd-104,28,F.kr,C.dim,{al:'right',w:'700'});tx(dsec(dif),X+Wd-40,Y+Hd-36,58,F.hd,C.amber,{al:'right'})});
   cockpit(t)}
 
 // ---------- T3 ~ T4 (the drop, full speed): the pace graph as a route on the navigation screen; a position arrow drives along it;
@@ -204,10 +210,11 @@ function sceneWave(t){road(t,{dim:.35});header(t,T3,'페이스 그래프',`${(TO
     const hd=pts[pts.length-1],pv=pts[Math.max(0,pts.length-4)];if(dR<TOTD-5){const a=Math.atan2(hd[1]-pv[1],hd[0]-pv[0]);ctx.save();ctx.translate(hd[0],hd[1]);ctx.rotate(a);ctx.fillStyle='#FFFFFF';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-10,-11);ctx.lineTo(-5,0);ctx.lineTo(-10,11);ctx.closePath();ctx.fill();ctx.restore()}}   // the nav position arrow
   if(sp>0){const pk=pts.filter(q=>q[2]>=SK*1000-30&&q[2]<=kEnd(SK));if(pk.length>1){ctx.save();ctx.shadowColor=C.red;ctx.shadowBlur=20;ctx.strokeStyle=C.red;ctx.lineWidth=7;ctx.lineJoin='round';ctx.beginPath();pk.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();ctx.restore()}}
   if(t>=SK1){const x=gx(MAXD),y=gy(MAXP);ctx.fillStyle=C.red;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
-    pop(t,SK1,s=>{ctx.save();ctx.translate(430,700);ctx.strokeStyle=C.red;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(280,0);ctx.lineTo(x-430-14,y-700);ctx.stroke();ctx.scale(s,s);
+    pop(t,SK1,s=>{ctx.save();ctx.translate(472,700);ctx.strokeStyle=C.red;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(280,0);ctx.lineTo(x-472-14,y-700);   // the card starts right of the pace axis labels (never covers them)
+      ctx.stroke();ctx.scale(s,s);
       ctx.fillStyle='rgba(30,8,8,.92)';rr(-280,-90,560,180,16);ctx.fill();ctx.strokeStyle=C.red;ctx.lineWidth=3;rr(-280,-90,560,180,16);ctx.stroke();ctx.fillStyle=C.red;rr(-280,-90,14,180,[16,0,0,16]);ctx.fill();
       tx(SPRINT_T,-240,-34,34,F.hd,C.white);tx('순간 최고',-240,40,24,F.kr,C.dim,{w:'700'});tx(pace(MAXP),-126,62,80,F.num,C.red,{w:'800'});
-      tx(`${lapLabel(SK)} 구간`,252,4,24,F.kr,C.dim,{al:'right',w:'700'});tx(pace(LAPS[SK]),252,62,50,F.num,C.white,{al:'right',w:'800'});ctx.restore()})}
+      tx(SK===NL-1&&LAPD[NL-1]<990?`${LASTL} 구간`:`${lapLabel(SK)} 구간`,252,4,24,F.kr,C.dim,{al:'right',w:'700'});tx(pace(LAPS[SK]),252,62,50,F.num,C.white,{al:'right',w:'800'});ctx.restore()})}
   const rb=[T3+BPER*7.2,T3+BPER*7.6,T3+BPER*8];
   [['평균페이스',pace(AVGP),C.teal],['최고 페이스',pace(MAXP),C.red],['총 거리',(TOTD/1000).toFixed(2)+'km',C.amber]].forEach(([l,v,c],i)=>pop(t,rb[i],s=>{tx(l,110+i*300,1040,26,F.kr,C.dim,{w:'700'});tx(v,110+i*300,1114,70,F.num,c,{w:'800'})}));
   pop(t,T3+BPER*8.5,s=>tx(SPLIT_LINE,540,1192,42,F.hd,C.white,{al:'center'}));
@@ -248,7 +255,7 @@ function endPass(t){const t0=T5+BPER*1.2;if(t<t0)return null;const per=BAR*2,q=(
 function sceneEnd(t){const hit=P(t,HIT,HIT+.15),ring=P(t,RING,RING+2.5);road(t,{dim:.3+.12*ring,dir:-1});
   const flash=t>=HIT?Math.exp(-(t-HIT)/.18):0;
   pop(t,T5,s=>tx('오늘의 러닝',90,170,36,F.hd,C.amber));
-  pop(t,T5+BPER/2,s=>{ctx.save();ctx.translate(90,282);ctx.scale(s,s);tx(RUN.title,0,0,108,F.hd,C.white);ctx.restore()});
+  pop(t,T5+BPER/2,s=>{ctx.save();ctx.translate(90,282);ctx.scale(s,s);tx(RUN.title,0,0,108,F.hd,C.white,{maxW:640});ctx.restore()});
   // 완주: a dark sign that lights up green on the end hit
   {const x=760,y=170,w=250,h=124;ctx.save();ctx.globalAlpha*=P(t,T5+BPER,T5+BPER+.3);ctx.fillStyle=hit>0?C.green:'#0D2216';if(hit>0){ctx.shadowColor=C.green;ctx.shadowBlur=30+40*flash}rr(x,y,w,h,12);ctx.fill();ctx.shadowBlur=0;
     ctx.strokeStyle=hit>0?'#E9FFF0':'rgba(53,196,106,.5)';ctx.lineWidth=4;rr(x+8,y+8,w-16,h-16,8);ctx.stroke();
