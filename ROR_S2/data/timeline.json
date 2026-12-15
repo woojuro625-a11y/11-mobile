@@ -124,7 +124,7 @@
       "cues": {
         "split": 1246,
         "vote": 1342,
-        "toCertificate": 1400,
+        "toCertificate": 1414,
         "scan": [1270, 1294, 1318]
       }
     },
@@ -159,12 +159,12 @@
         "stop": 1726,
         "side": 1790,
         "turn": 1822,
-        "descend": 1868
+        "descend": 1886
       }
     },
     {
       "id": "s09",
-      "name": "달성 조건은?! 쉿, 비밀",
+      "name": "달성 조건은?! → 주인공 클로즈업: 쉿! 비밀!",
       "start": 1918,
       "end": 2300,
       "poses": [
@@ -180,9 +180,10 @@
         "question": 1918,
         "qmark": 1942,
         "look": [1966, 1990, 2014, 2038],
+        "push": 2050,
         "shh": 2062,
         "secret": 2110,
-        "guess": 2134,
+        "turn": 2158,
         "build": 2206,
         "stomp": 2253,
         "jump": 2277

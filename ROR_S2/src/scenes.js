@@ -746,120 +746,160 @@ function s08(ctx, f) {
 }
 
 // =====================================================================
-// 09 달성 조건은?! → 쉿! → 비밀!  (F1918~2300)
+// 09 달성 조건은?! → (박에 맞춰 확 다가감) 주인공으로 꽉 찬 화면에 쉿! · 비밀!  (F1918~2300)
 // =====================================================================
 const S09 = { S: 480, x: 1580 };
 // 박마다 하나씩 떠오르는 물음표 [x, y, 크기, 기울기]
 const QMARKS = [[1190, 290, 130, -0.16], [330, 690, 104, 0.14], [1010, 720, 128, -0.08], [1800, 300, 92, 0.2]];
-function lockIcon(ctx, x, y, t, alpha) {
+// 클로즈업 카메라: 넓은 화면의 점 P(주인공 머리 위 가운데)가 화면 Q로, 배율 Z
+const CU = { P: [1591, 423], Q: [960, 64], Z: 2.6 };
+function s09cam(f) {
+  const c = sc('s09').cues;
+  const k = ramp(f, c.push, c.shh - c.push, E.inC) * (1 - ramp(f, c.jump, 12, E.inOutC));   // 0=넓은 화면, 1=클로즈업
+  const s = Math.pow(CU.Z, k), kk = (s - 1) / (CU.Z - 1);
+  let sx = 0, sy = 0;
+  const sh = f >= c.secret && f < c.secret + 8 ? (1 - (f - c.secret) / 8) : f >= c.stomp && f < c.jump ? 0.5 * Math.abs(Math.sin(Math.PI * (f - c.stomp) / 12)) : 0;
+  if (sh > 0) { sx = Math.sin(f * 2.1) * 9 * sh; sy = Math.cos(f * 2.7) * 7 * sh; }
+  return { k, s, mx: lerp(CU.P[0], CU.Q[0], kk) + sx, my: lerp(CU.P[1], CU.Q[1], kk) + sy };
+}
+function camApply(ctx, cm) { ctx.translate(cm.mx, cm.my); ctx.scale(cm.s, cm.s); ctx.translate(-CU.P[0], -CU.P[1]); }
+function lockIcon(ctx, x, y, t, alpha, col = C.lime, hole = C.ink) {
   if (alpha <= 0) return;
   ctx.save(); ctx.globalAlpha *= alpha;
   const drop = (1 - E.outBack(t)) * -26;
-  ctx.strokeStyle = C.lime; ctx.lineWidth = 13; ctx.lineCap = 'butt';
+  ctx.strokeStyle = col; ctx.lineWidth = 13; ctx.lineCap = 'butt';
   ctx.beginPath(); ctx.moveTo(x + 18, y + 36 + drop); ctx.lineTo(x + 18, y + 6 + drop); ctx.arc(x + 46, y + 6 + drop, 28, Math.PI, 0); ctx.lineTo(x + 74, y + 30 + drop); ctx.stroke();
-  roundRect(ctx, x, y + 30, 92, 76, 12); ctx.fillStyle = C.lime; ctx.fill();
-  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x + 46, y + 60, 10, 0, 7); ctx.fill(); ctx.fillRect(x + 42, y + 62, 8, 24);
+  roundRect(ctx, x, y + 30, 92, 76, 12); ctx.fillStyle = col; ctx.fill();
+  ctx.fillStyle = hole; ctx.beginPath(); ctx.arc(x + 46, y + 60, 10, 0, 7); ctx.fill(); ctx.fillRect(x + 42, y + 62, 8, 24);
   ctx.restore();
 }
-function shhBubble(ctx, f, c0, out) {
-  const p = ramp(f, c0, 12, E.outBack), a = clamp(ramp(f, c0, 6)) * (1 - ramp(f, out, 12));
-  if (a <= 0) return;
-  const cx = 1150, cy = 300, w = 330, h = 200, s = p * (1 + 0.04 * beatPulse(f, 5));
-  ctx.save(); ctx.globalAlpha *= a; ctx.translate(cx, cy); ctx.scale(s, s); ctx.rotate(-0.04);
-  ctx.beginPath();
-  ctx.moveTo(-w / 2 + 30, -h / 2); ctx.lineTo(w / 2 - 30, -h / 2); ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 30);
-  ctx.lineTo(w / 2, h / 2 - 30); ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 30, h / 2);
-  ctx.lineTo(w / 2 - 60, h / 2); ctx.lineTo(w / 2 + 70, h / 2 + 92); ctx.lineTo(w / 2 - 130, h / 2);   // 꼬리 → 주인공
-  ctx.lineTo(-w / 2 + 30, h / 2); ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 30);
-  ctx.lineTo(-w / 2, -h / 2 + 30); ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 30, -h / 2); ctx.closePath();
-  ctx.fillStyle = C.ink; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = C.lav; ctx.stroke();
-  text(ctx, T.s09.shh, 0, 50, { fam: FONT.title, size: 140, color: C.lime, align: 'center', skew: SKEW });
+// 집중선(만화 효과): 가운데를 비우고 둘레에서 안쪽으로, 박마다 한 번 조여듦
+function focusLines(ctx, f, alpha, col = C.lav, speed = 1) {
+  if (alpha <= 0) return;
+  const cx = W / 2, cy = H / 2 + 20, n = 44, pz = beatPulse(f, 5);
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = col;
+  for (let i = 0; i < n; i++) {
+    const r1 = hash(i + 7), r2 = hash(i * 5 + 3);
+    const ang = (i / n) * Math.PI * 2 + f * 0.003 * speed + r1 * 0.08;
+    const r0 = 560 + r2 * 160 - 70 * pz, rr = 1300, wd = 0.012 + 0.018 * r1;
+    ctx.globalAlpha = alpha * (0.25 + 0.35 * r2);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0 * 0.8);
+    ctx.lineTo(cx + Math.cos(ang - wd) * rr, cy + Math.sin(ang - wd) * rr * 0.8);
+    ctx.lineTo(cx + Math.cos(ang + wd) * rr, cy + Math.sin(ang + wd) * rr * 0.8);
+    ctx.closePath(); ctx.fill();
+  }
   ctx.restore();
+}
+function popScale(f, f0, out, dur = 10) {
+  // 0에서 튀어나오고(outBack) out에서 쏙 들어감(inBack)
+  return E.outBack(inv(f0, f0 + dur, f)) * (1 - E.inBack(inv(out - 8, out, f)));
+}
+function shhPop(ctx, f, f0, out) {
+  const p = popScale(f, f0, out);
+  if (p <= 0.001 || f < f0) return;
+  const cx = 470, cy = 330, w = 560, h = 310, s = p * (1 + 0.05 * beatPulse(f, 5));
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.06 + 0.03 * Math.sin((f - f0) / 7)); ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 40, -h / 2); ctx.lineTo(w / 2 - 40, -h / 2); ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 40);
+  ctx.lineTo(w / 2, h / 2 - 90); ctx.lineTo(w / 2 + 150, h / 2 - 10); ctx.lineTo(w / 2 - 20, h / 2);    // 꼬리 → 주인공
+  ctx.lineTo(-w / 2 + 40, h / 2); ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 40);
+  ctx.lineTo(-w / 2, -h / 2 + 40); ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 40, -h / 2); ctx.closePath();
+  ctx.fillStyle = C.ink; ctx.fill(); ctx.lineWidth = 9; ctx.strokeStyle = C.lav; ctx.stroke();
+  text(ctx, T.s09.shh, 0, 76, { fam: FONT.title, size: 220, color: C.lime, align: 'center', skew: SKEW });
+  ctx.restore();
+}
+function secretPop(ctx, f, f0, out) {
+  if (f < f0) return;
+  const p = 1 - E.inBack(inv(out - 8, out, f));
+  if (p <= 0.001) return;
+  const slam = 1 + 0.8 * (1 - E.outC(inv(f0, f0 + 8, f)));
+  const s = p * slam * (1 + 0.05 * beatPulse(f, 5) * ramp(f, f0 + 12, 6));
+  const cx = 1440, cy = 800, w = 700, h = 260;
+  ctx.save(); ctx.globalAlpha *= clamp(inv(f0, f0 + 3, f));
+  ctx.translate(cx, cy); ctx.rotate(-0.05); ctx.scale(s, s);
+  const k = SKEW * h;
+  ctx.beginPath(); ctx.moveTo(-w / 2 + k / 2, -h / 2); ctx.lineTo(w / 2 + k / 2, -h / 2); ctx.lineTo(w / 2 - k / 2, h / 2); ctx.lineTo(-w / 2 - k / 2, h / 2); ctx.closePath();
+  ctx.fillStyle = C.lime; ctx.fill(); ctx.lineWidth = 9; ctx.strokeStyle = C.ink; ctx.stroke();
+  ctx.save(); ctx.translate(-w / 2 + 64, -96); ctx.scale(1.7, 1.7); lockIcon(ctx, 0, 0, inv(f0, f0 + 10, f), 1, C.ink, C.lime); ctx.restore();
+  text(ctx, T.s09.secret, -w / 2 + 250, 72, { fam: FONT.title, size: 200, color: C.ink, skew: SKEW });
+  ctx.restore();
+  // 쾅: 고리가 퍼짐
+  const ring = inv(f0 + 2, f0 + 24, f);
+  if (ring > 0 && ring < 1) {
+    ctx.save(); ctx.globalAlpha *= 1 - ring; ctx.strokeStyle = C.lime; ctx.lineWidth = 14 * (1 - ring) + 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 380 + 700 * E.outC(ring), 160 + 520 * E.outC(ring), 0, 0, 7); ctx.stroke(); ctx.restore();
+  }
 }
 function s09(ctx, f) {
-  const c = sc('s09').cues, t9 = T.s09, out = c.jump + 4;
+  const c = sc('s09').cues, t9 = T.s09, cm = s09cam(f);
   bgInk(env, ctx);
-  trackBand(ctx, DARK_TRACK);
-  // 쉿! : 배경이 어두워지고 주인공 쪽만 밝게
-  const dim = ramp(f, c.shh, 8) * (1 - ramp(f, out, 12));
-  if (dim > 0) {
-    ctx.fillStyle = `rgba(16,14,24,${0.5 * dim})`; ctx.fillRect(0, 0, W, H);
-    const g = ctx.createRadialGradient(S09.x, 640, 0, S09.x, 640, 560);
-    g.addColorStop(0, `rgba(187,166,255,${0.2 * dim})`); g.addColorStop(1, 'rgba(187,166,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(S09.x - 560, 80, 1120, 1000);
+  ctx.save(); camApply(ctx, cm); trackBand(ctx, DARK_TRACK); ctx.restore();
+  // 클로즈업 배경: 집중선 + 박마다 숨 쉬는 빛
+  const cu = clamp(cm.k * 1.4 - 0.2);
+  if (cu > 0) {
+    const bl = ramp(f, c.build, c.stomp - c.build, E.inQ);
+    const g = ctx.createRadialGradient(W / 2, 560, 0, W / 2, 560, 760);
+    g.addColorStop(0, `rgba(119,69,238,${cu * (0.34 + 0.16 * beatPulse(f, 4))})`); g.addColorStop(1, 'rgba(119,69,238,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    focusLines(ctx, f, cu * 0.9, bl > 0.5 ? C.lime : C.lav, 1 + 6 * bl);
   }
-  header(env, ctx, t9.label, 'dark', 1, 1 - ramp(f, out, 12));
-  // 1) 달성 조건은 ?!
-  const qa = both(f, c.question, out, 10, 12);
-  const qw = text(ctx, t9.question, M, 430, { fam: FONT.title, size: 160, color: C.cream, skew: SKEW, alpha: qa.a, dy: qa.dy });
-  const gone = 1 - ramp(f, c.shh - 2, 8, E.inC);             // 쉿! 하는 순간 물음표들이 사라짐
-  const qp = ramp(f, c.qmark, 12, E.outBack);
-  if (qp > 0 && gone > 0) {
-    const bt = beatAt(f), wig = 0.12 * Math.sin(Math.PI * bt.ph) * (bt.k % 2 ? 1 : -1);
-    const x = M + qw + 30, y = 430;
-    ctx.save(); ctx.translate(x + 60, y - 60); ctx.rotate(wig); ctx.scale(qp * gone, qp * gone); ctx.translate(-(x + 60), -(y - 60));
-    text(ctx, t9.qmark, x, y + 10, { fam: FONT.title, size: 190, color: C.lime, skew: SKEW });
-    ctx.restore();
-  }
-  // 주위에 박마다 떠오르는 물음표
-  QMARKS.forEach(([x, y, size, r], i) => {
-    const p = ramp(f, c.look[i] - 6, 12, E.outBack) * gone;
-    if (p <= 0) return;
-    const fy = 10 * Math.sin((f - c.look[i]) / 9 + i);
-    ctx.save(); ctx.translate(x, y + fy); ctx.rotate(r + 0.05 * Math.sin((f + i * 7) / 11)); ctx.scale(p, p);
-    text(ctx, '?', 0, size * 0.36, { fam: FONT.en, size, color: i % 2 ? C.lav : C.cream, align: 'center', alpha: 0.85 });
-    ctx.restore();
-  });
-  // 2) 쉿!
-  shhBubble(ctx, f, c.shh, out);
-  // 3) 비밀!  (자물쇠가 내려앉으며 고리가 퍼짐)
-  const sa = both(f, c.secret, out, 4, 12);
-  if (sa.a > 0) {
-    const slam = 1 + 0.7 * (1 - E.outC(inv(c.secret, c.secret + 8, f)));
-    const pulse = 1 + 0.035 * beatPulse(f, 5) * ramp(f, c.secret + 12, 6);
-    const lx = M, ly = 548, k = 1.55;
-    ctx.save(); ctx.globalAlpha *= sa.a;
-    ctx.translate(lx + 71, ly + 82); ctx.scale(k * slam * pulse, k * slam * pulse); ctx.translate(-46, -53);
-    lockIcon(ctx, 0, 0, inv(c.secret, c.secret + 10, f), 1);
-    ctx.restore();
-    const ring = inv(c.secret + 4, c.secret + 26, f);
-    if (ring > 0 && ring < 1) {
-      ctx.save(); ctx.globalAlpha *= 1 - ring; ctx.strokeStyle = C.lime; ctx.lineWidth = 12 * (1 - ring) + 2;
-      ctx.beginPath(); ctx.arc(lx + 71, ly + 92, 60 + 520 * E.outC(ring), 0, 7); ctx.stroke(); ctx.restore();
+  // 1) 달성 조건은 ?!  (넓은 화면, 카메라와 함께 커지며 화면 밖으로)
+  const tA = f < c.shh ? 1 - cm.k : 0;              // 클로즈업 뒤로는 글자 없음
+  if (tA > 0) {
+    ctx.save(); camApply(ctx, cm); ctx.globalAlpha *= tA;
+    header(env, ctx, t9.label, 'dark', 1);
+    const qa = enter(f, c.question, 10);
+    const qw = text(ctx, t9.question, M, 430, { fam: FONT.title, size: 160, color: C.cream, skew: SKEW, alpha: qa.a, dy: qa.dy });
+    const qp = ramp(f, c.qmark, 12, E.outBack);
+    if (qp > 0) {
+      const bt = beatAt(f), wig = 0.12 * Math.sin(Math.PI * bt.ph) * (bt.k % 2 ? 1 : -1);
+      const x = M + qw + 30, y = 430;
+      ctx.save(); ctx.translate(x + 60, y - 60); ctx.rotate(wig); ctx.scale(qp, qp); ctx.translate(-(x + 60), -(y - 60));
+      text(ctx, t9.qmark, x, y + 10, { fam: FONT.title, size: 190, color: C.lime, skew: SKEW });
+      ctx.restore();
     }
-    const tx = lx + 190, ty = 714;
-    ctx.save(); ctx.translate(tx, ty - 70); ctx.scale(slam * pulse, slam * pulse); ctx.translate(-tx, -(ty - 70));
-    text(ctx, t9.secret, tx, ty, { fam: FONT.title, size: 200, color: C.lime, skew: SKEW, alpha: sa.a });
+    QMARKS.forEach(([x, y, size, r], i) => {
+      const p = ramp(f, c.look[i] - 6, 12, E.outBack);
+      if (p <= 0) return;
+      const fy = 10 * Math.sin((f - c.look[i]) / 9 + i);
+      ctx.save(); ctx.translate(x, y + fy); ctx.rotate(r + 0.05 * Math.sin((f + i * 7) / 11)); ctx.scale(p, p);
+      text(ctx, '?', 0, size * 0.36, { fam: FONT.en, size, color: i % 2 ? C.lav : C.cream, align: 'center', alpha: 0.85 });
+      ctx.restore();
+    });
     ctx.restore();
   }
-  // 4) 상 이름만 보고 맞혀 보세요
-  const ga = both(f, c.guess, out, 10, 12);
-  text(ctx, t9.guess, M, 850, { fam: FONT.bodyXB, size: 62, color: C.cream, alpha: ga.a, dy: ga.dy });
-  // 두근두근: 다음 장면 직전 속도선
-  streaks(ctx, f, c.build + 24, [[1000, 520, 10, 0], [1040, 380, 8, 0.15], [1066, 460, 10, 0.3]], 24);
-  streaks(ctx, f, c.stomp, [[1004, 600, 12, 0], [1036, 420, 10, 0.12], [1064, 520, 12, 0.25]], 24);
+  // 다음 장면으로 튀어 나가기 직전 속도선(트랙 위)
+  streaks(ctx, f, c.jump, [[1004, 600, 12, 0], [1036, 420, 10, 0.12], [1064, 520, 12, 0.25]], 24);
+}
+// 주인공 위에 뜨는 쉿! · 비밀! (주인공보다 앞)
+function s09pops(ctx, f) {
+  const c = sc('s09').cues, out = c.jump;
+  shhPop(ctx, f, c.shh, out);
+  secretPop(ctx, f, c.secret, out);
 }
 function s09char(ctx, f) {
-  const c = sc('s09').cues;
+  const c = sc('s09').cues, cm = s09cam(f);
   const gy = trackTop(DARK_TRACK)(S09.x) + 30;
+  ctx.save(); camApply(ctx, cm);
   if (f < c.stomp) {
     // 착지는 박 위, 자세는 공중(착지 12프레임 전)에서 바뀜
     const seq = [[c.look[0], '03_left'], [c.look[1], '04_right'], [c.look[2], '03_left'], [c.look[3], '04_right'],
-      [c.shh, '01_front'], [c.secret, '02_back'], [c.guess, '07_point_up'], [c.build, '08_point_down']];
+      [c.shh, '01_front'], [c.secret, '02_back'], [c.turn, '01_front'], [c.build, '07_point_up']];
     let name = '02_back';
     for (const [cf, nm] of seq) if (f >= cf - 12) name = nm;
-    const amp = lerp(7, 24, ramp(f, c.build, c.stomp - c.build, E.inQ));
-    const dy = standDy(f, seq.map(s => s[0]), amp, 52);
-    return pose(env, ctx, name, S09.x, gy, S09.S, { glow: 0.9, dy });
+    const amp = lerp(6, 16, ramp(f, c.build, c.stomp - c.build, E.inQ));
+    const dy = standDy(f, seq.map(s => s[0]), amp, f < c.push ? 52 : 26);
+    pose(env, ctx, name, S09.x, gy, S09.S, { glow: 0.9, dy });
+  } else if (f < c.jump) {
+    const dy = -Math.abs(Math.sin(Math.PI * (f - c.stomp) / 12)) * 18;
+    pose(env, ctx, '08_point_down', S09.x, gy, S09.S, { glow: 0.9, dy });
+  } else {
+    // 화면 밖으로 점프(아래에서 올려다본 모습) — 카메라는 그 사이 넓은 화면으로 빠짐
+    const t = inv(c.jump, sc('s10').start - 12, f);
+    if (t < 1) pose(env, ctx, '06_below', S09.x - 120 * t, gy, S09.S, { glow: 0.9, dy: -1300 * E.inQ(t) + Math.sin(Math.PI * t) * -60, scale: 1 + 0.9 * E.inQ(t) });
   }
-  if (f < c.jump) {
-    const dy = -Math.abs(Math.sin(Math.PI * (f - c.stomp) / 12)) * 26;
-    return pose(env, ctx, '08_point_down', S09.x, gy, S09.S, { glow: 0.9, dy });
-  }
-  // 화면 밖으로 점프(아래에서 올려다본 모습)
-  const t = inv(c.jump, sc('s10').start - 12, f);
-  if (t >= 1) return;
-  pose(env, ctx, '06_below', S09.x - 120 * t, gy, S09.S, { glow: 0.9, dy: -1300 * E.inQ(t) + Math.sin(Math.PI * t) * -60, scale: 1 + 0.9 * E.inQ(t) });
+  ctx.restore();
 }
 
 // =====================================================================
@@ -917,6 +957,15 @@ function secretScene(ctx, f, i) {
   const lw = ramp(f, secStart(0), 10, E.outC);
   ctx.save(); ctx.globalAlpha *= fadeOut; ctx.fillStyle = C.track;
   ctx.fillRect(M, lastBase + 34, (maxW + 10) * lw, 8); ctx.restore();
+  const sw = inv(f0, f0 + 16, f);
+  if (sw > 0 && sw < 1) {
+    const L = maxW + 10, len = 260, x = M + lerp(L, -len, E.outC(sw));
+    ctx.save(); ctx.globalAlpha *= fadeOut * Math.sin(Math.PI * sw); ctx.fillStyle = C.lime;
+    ctx.beginPath(); ctx.rect(M, lastBase + 28, L, 20); ctx.clip();
+    ctx.fillRect(x, lastBase + 31, len, 14); ctx.restore();
+  }
+  const ga = ramp(f, secStart(0), 10) * fadeOut;
+  text(ctx, T.secretGuess, M, 884, { fam: FONT.bodyXB, size: 54, color: C.cream, alpha: ga });
   // 진행 눈금 다섯 칸(현재 칸만 연보라) → 14 끝에서 목록 줄로
   dashes(ctx, f, i);
   // 시크릿 카드: 이름마다 한 장. 앞 카드가 옆면으로 접히고, 다음 장면 첫 프레임부터 새 카드가 펼쳐짐
@@ -1264,9 +1313,33 @@ export function setup(e) {
   for (const s of e.timeline.scenes) env.scenes[s.id] = s;
   if (e.timeline.beat) Object.assign(clock.beat, e.timeline.beat);
 }
+// 장면이 바뀌는 박(강박 포함)마다 화면이 살짝 튀었다 돌아옴
+const PUNCH = ['s02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17'];
+// 트랙이 보이는 장면 전환 박에는 속도선이 트랙 위를 스침(달리는 방향, 오른쪽→왼쪽)
+const WHOOSH = ['s03', 's04', 's05', 's06', 's07', 's08', 's10', 's11', 's12', 's13', 's14', 's17'];
+function punchAt(f) {
+  const ps = PUNCH.map(id => sc(id).start).concat([cue('s09', 'shh'), cue('s09', 'secret')]);
+  let k = 1;
+  for (const p of ps) if (f >= p && f < p + 16) k = Math.max(k, 1 + 0.045 * Math.exp(-(f - p) / 4));
+  return k;
+}
 export function renderFrame(ctx, f) {
   const s = id => sc(id).start;
   clock.f = f;
+  ctx.save();
+  const pk = punchAt(f);
+  if (pk > 1) { ctx.translate(W / 2, H / 2); ctx.scale(pk, pk); ctx.translate(-W / 2, -H / 2); }
+  drawScenes(ctx, f);
+  ctx.restore();
+  ctx.save();
+  for (const id of WHOOSH) {
+    const p = s(id);
+    if (f >= p - 2 && f < p + 20) streaks(ctx, f, p - 2, [[1010, 560, 12, 0], [1046, 380, 10, 0.12], [1070, 480, 12, 0.24]], 20);
+  }
+  ctx.restore();
+}
+function drawScenes(ctx, f) {
+  const s = id => sc(id).start;
   ctx.save();
   if (f < s('s02')) {
     s01(ctx, f);
@@ -1320,7 +1393,7 @@ export function renderFrame(ctx, f) {
     ctx.restore();
     ctx.fillStyle = `rgba(16,14,24,${0.82 * ramp(f, c.descend + 8, sc('s08').end - c.descend - 8, E.inQ)})`; ctx.fillRect(0, 0, W, H);
   } else if (f < s('s10')) {
-    s09(ctx, f); s09char(ctx, f);
+    s09(ctx, f); s09char(ctx, f); s09pops(ctx, f);
     if (f < s('s09') + 10) { ctx.fillStyle = `rgba(16,14,24,${0.55 * (1 - ramp(f, s('s09'), 10))})`; ctx.fillRect(0, 0, W, H); }
     secretChar(ctx, f);
   } else if (f < s('s15')) {

@@ -77,6 +77,7 @@ if (isMainThread) {
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const fps = TL.fps;
   const audio = path.join(ROOT, TL.audio);
+  const stillAt = TL.scenes.find(s => s.id === 's18').cues.still;
   const ff = spawn('ffmpeg', [
     '-y', '-loglevel', 'error', '-stats',
     '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(fps), '-i', '-',
@@ -87,6 +88,9 @@ if (isMainThread) {
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     '-vf', 'scale=out_color_matrix=bt709:out_range=tv',
     '-g', '120', '-bf', '2',
+    // 마지막 정지 구간(F3357~) 첫 프레임에 키프레임: 정지 구간 안에 다른 키프레임이 생기지 않아 99프레임이 똑같이 풀림
+    // 그 뒤 프레임은 양자화를 가장 거칠게(q=51) 둬서 덧칠할 것이 0이 되게 함 → 키프레임 그림을 그대로 복사(전부 건너뜀 블록)
+    ...(stillAt > from && stillAt < to ? ['-force_key_frames', `expr:eq(n,${stillAt - from})`, '-x264-params', `zones=${stillAt - from + 1},${to - from},q=51`] : []),
     '-c:a', 'aac', '-b:a', '256k', '-ar', '48000',
     '-t', (n / fps).toFixed(6),
     '-movflags', '+faststart',
