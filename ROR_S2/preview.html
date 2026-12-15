@@ -44,6 +44,10 @@ const poster = await img('source/poster.png');
 const posterWide = await img('source/poster_wide.png');
 const poses = {};
 await Promise.all(Object.keys(anchors.poses).map(async n => { poses[n] = await img(`poses/${n}.png`); }));
+await Promise.all(Object.entries(anchors.motions.files).map(async ([id, file]) => {
+  anchors.poses[id] = { dot: anchors.motions.dot, ground: anchors.motions.ground, size: anchors.motions.size };
+  poses[id] = await img(`motions/${file}`);
+}));
 const cards = {};
 await Promise.all(cardsMeta.cards.map(async c => { try { cards[c.file] = await img(`cards/${c.file}_blind.png`); } catch { /* 카드 없음 */ } }));
 

@@ -36,6 +36,12 @@ export async function loadEnv(opt = {}) {
   const posterWide = await loadImage(hd ? pick('source/poster_wide_hd.jpg', 'source/poster_wide.png') : pick('source/poster_wide.png'));
   const poses = {};
   for (const name of Object.keys(anchors.poses)) poses[name] = await loadImage(hd ? pick(`poses_hd/${name}.png`, `poses/${name}.png`) : pick(`poses/${name}.png`));
+  // 동작 그림 60장(M01~M60): 장면 코드에서는 'M34'처럼 번호로 부름
+  const MO = anchors.motions;
+  for (const [id, file] of Object.entries(MO.files)) {
+    anchors.poses[id] = { dot: MO.dot, ground: MO.ground, size: MO.size };
+    poses[id] = await loadImage(hd ? pick(`motions_hd/${file}`, `motions/${file}`) : pick(`motions/${file}`));
+  }
   // 블라인드 처리된 카드(cards/card_0N_blind.png). 없으면 카드 없이 렌더합니다.
   const cards = {};
   for (const c of cardsMeta.cards) {

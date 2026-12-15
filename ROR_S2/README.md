@@ -34,7 +34,7 @@ ffmpeg가 PATH에 있어야 합니다.
 | 상 카드 위치·크기·기울기 | `data/cards.json` → `place` |
 | 포즈 이미지의 물음표 점·발 위치, 가로 포스터의 밑창·별 위치 | `data/anchors.json` |
 | 색, 글꼴, 여백, 공통 도형, 박자 도우미 | `src/core.js` |
-| 장면별 배치와 움직임 | `src/scenes.js` (장면마다 함수 하나: `s01` … `s18`, 시크릿은 `secretScene`) |
+| 장면별 배치와 움직임 | `src/scenes.js` (장면마다 함수 하나: `s01` … `s18`, 어워즈 소개 `s02b`, 시크릿은 `secretScene`) |
 
 문구를 바꾸면 제목 크기는 허용 범위(제목 115–170px) 안에서 자동으로 맞춰집니다.
 
@@ -44,6 +44,8 @@ ffmpeg가 PATH에 있어야 합니다.
 source/    포스터(세로 poster.png, 가로 poster_wide.png), 음악, 4K용 고해상도 사본(*_hd.jpg)
 poses/     캐릭터 포즈 PNG 13장(투명 배경, 원본)
 poses_hd/  같은 포즈의 4배 고해상도 사본(4K 렌더에 씀)
+motions/   추가 모션 PNG 60장(M01~M60, 627px, 목록은 motions.json) — 코드에서는 포즈 이름 'M07'처럼 씀
+motions_hd/ 영상에 쓰는 모션의 확대 사본(클로즈업용은 4배, 나머지 2배)
 cards/     상 카드 8장 — 블라인드 처리본(그림과 상 이름만 읽힘)
 fonts/     Black Han Sans(제목), Pretendard(본문), Barlow Condensed(영문·숫자) — 모두 OFL
 data/      문구·타이밍·기준점·카드 배치
@@ -64,7 +66,7 @@ boards/    스토리보드 보드 이미지(참고용, 영상에는 쓰지 않�
 - 화면 윗줄의 체크 표시 세 개가 박마다 하나씩 켜집니다.
 - 장면이 바뀌는 박마다 화면이 살짝 튀었다 돌아오고(펀치), 트랙이 보이는 장면에서는 속도선이 트랙 위를 오른쪽→왼쪽으로 스칩니다.
   시크릿 이름이 바뀔 때는 이름 밑줄을 따라 라임 섬광이 달립니다.
-- 그 밖의 배경 효과: 별 반짝임, 물음표 배번이 차례로 들썩임, 사진 위를 훑는 라임 테두리, 셔터 섬광, 결승선 꽃가루, 주간 달성 현황 막대.
+- 그 밖의 효과: 큐마다 터지는 반짝 선(도장·1회 배지·투표 체크·일요일 칸·시크릿 번호·31), 아이리스·휩 전환, 별 반짝임, 물음표 배번이 차례로 들썩임, 사진 위를 훑는 라임 테두리, 셔터 섬광, 결승선 꽃가루, 주간 달성 현황 막대.
 
 ## 상 카드 블라인드 처리
 
@@ -91,7 +93,12 @@ python3 tools/blind_cards.py     # private/cards → cards/*_blind.png 다시 �
 pip install onnxruntime pillow numpy
 python3 tools/upscale_poses.py --model RealESRGAN_x4plus_anime_6B.onnx            # 포즈 → poses_hd/
 python3 tools/upscale_poses.py --model RealESRGAN_x4plus_anime_6B.onnx --posters  # 포스터 → source/*_hd.jpg
+# 추가 모션: 쓰는 것만, 4배 확대 뒤 --out-scale 배율로 줄여 저장(이미 있는 파일은 건너뜀)
+python3 tools/upscale_poses.py --model RealESRGAN_x4plus_anime_6B.onnx --src motions --dst motions_hd --out-scale 2 --only M07,M12
 ```
+
+모션 PNG는 모두 627×627, 발바닥이 y=561(0.8947), 가로 가운데라 `data/anchors.json`의 `motions`에 공통 기준점 하나만 적었습니다.
+새 모션을 쓰려면 `motions/`에 넣고 `motions.files`에 `"M61": "파일이름.png"`을 더하면 됩니다.
 
 모델 파일은 huggingface.co/julienkay/Real-ESRGAN-onnx 의 `onnx/RealESRGAN_x4plus_anime_6B.onnx`.
 원본 고해상도 포즈 PNG(1254px / 627px)가 생기면 `poses/`에 같은 이름으로 덮어쓰고 `poses_hd/`를 지우거나 다시 만들면 됩니다.
@@ -105,9 +112,11 @@ python3 tools/upscale_poses.py --model RealESRGAN_x4plus_anime_6B.onnx --posters
 | F142 · 154 · 166 | 포스터 속 별 세 개가 박에 맞춰 차례로 반짝임 |
 | F166–190 | 앞발 밑창으로 빨려 들어가듯 확대 |
 | F191 | `06_below` 밑창이 화면을 덮고, 덮인 동안 배경 전환 → F215 `00_hero` |
-| F287 | "총 8개 부문" (1.6초) |
+| F239 / F263 / F287 | 5월 한 달 동안 열리는 → **러닝 어워즈**(팡) → 5월 1일–30일 |
+| F382–525 | 첫 강박: 코드로 그린 트로피가 솟아오르고(후광·반짝·꽃가루) 주인공이 별 점프. AWARDS · 공개 3개 + 시크릿 5개 · 총 **8**개 부문 · 상장 + 5,000원 기프티콘 |
+| F512–526 | 가로 휩 전환(라임 경계선 + 속도선) → 공개 01 |
 | F1414–1438 / F1886–1917 | 사진 → 상장, 08 → 09 전환을 빠르게(0.4초 / 0.5초) |
-| F346–381 | 연타에 맞춰 트랙 눈금 점등 → F382 첫 출석 도장(첫 강박) |
+| F574 / F622 | 오전 / 오후 출석 도장(반짝) |
 | F1053 / F1150 / F1246 | 뷰파인더 → 셔터 섬광과 함께 사진 한 장 → 네 장(강박) |
 | F1918 | 달성 조건은 → F1942 ?! → F1966~2038 박마다 물음표가 떠오르고 주인공이 두리번 |
 | F2050–2062 | 카메라가 주인공에게 확 다가감 → 글자 없이 주인공으로 꽉 찬 화면(집중선 배경) |
@@ -119,6 +128,20 @@ python3 tools/upscale_poses.py --model RealESRGAN_x4plus_anime_6B.onnx --posters
 | F3166 | 결승선 통과, 꽃가루 |
 | F3285 | 세로 원본 포스터로 복귀, F3357부터 마지막 99프레임 정지(인코딩에서도 99프레임이 픽셀 단위로 똑같게: F3357에 키프레임, 이후는 복사) |
 | F3455 | 마지막 프레임(검은 여분 프레임 없음) |
+
+## 쓰인 모션(추가 60장 중)
+
+| 장면 | 모션 |
+|---|---|
+| 02b 어워즈 | M21 별 점프 → M55 만세 → M56 박수 |
+| 03 출석왕 | M07 시계 확인 → 아래 가리키기 → M39 엄지 |
+| 04 호스트왕 | M41 · M42 배번 소개 → 달리기 → M39 · M38 |
+| 05 베스트 포토 | M42 → M37 → M40 사진 포즈(셔터에 맞춰 정지) |
+| 07 투표·상장 | M59 → M55 기프티콘 → M56 리본 |
+| 08–09 달성 조건 | M31 · M32 · M33 · M36 두리번 → M34 쉿(검지) → M28 X 팔 → M47 편지 → M19 점프 준비 |
+| 14→15 | M14 급정지 |
+| 16 일요일 힌트 | M44 · M46 · M47 · M43 (칸마다) |
+| 17 결승 | M12 결승 테이프 → M55 만세 |
 
 ## 알려진 한계
 

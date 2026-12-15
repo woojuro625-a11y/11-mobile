@@ -12,10 +12,7 @@
       "name": "가로 포스터에서 확대해 들어가기",
       "start": 0,
       "end": 190,
-      "poses": [
-        "00_hero",
-        "06_below"
-      ],
+      "poses": ["00_hero", "06_below"],
       "cues": {
         "still": 0,
         "pulse": 94,
@@ -26,17 +23,10 @@
     },
     {
       "id": "s02",
-      "name": "포스터 밖으로 첫발",
+      "name": "포스터 밖으로 첫발 · 5월 한 달 러닝 어워즈",
       "start": 191,
       "end": 381,
-      "poses": [
-        "06_below",
-        "00_hero",
-        "09_run_A",
-        "10_run_B",
-        "11_run_C",
-        "12_run_D"
-      ],
+      "poses": ["06_below", "00_hero", "09_run_A", "10_run_B", "11_run_C", "12_run_D"],
       "cues": {
         "sole": 191,
         "hero": 215,
@@ -49,27 +39,36 @@
       }
     },
     {
+      "id": "s02b",
+      "name": "어워즈! 트로피와 8개 부문 · 상장 + 기프티콘",
+      "start": 382,
+      "end": 525,
+      "poses": ["M21", "M55", "M56", "M57"],
+      "cues": {
+        "trophy": 382,
+        "mix": 394,
+        "total": 406,
+        "prize": 430,
+        "star": 478,
+        "clap": 454,
+        "whip": 518
+      }
+    },
+    {
       "id": "s03",
       "name": "공개 01 최다 출석왕",
-      "start": 382,
+      "start": 526,
       "end": 765,
-      "poses": [
-        "09_run_A",
-        "10_run_B",
-        "05_above",
-        "08_point_down",
-        "07_point_up",
-        "03_left"
-      ],
+      "poses": ["09_run_A", "10_run_B", "M07", "08_point_down", "M39", "03_left"],
       "cues": {
-        "title": 382,
-        "body": 398,
-        "basis": 414,
-        "runIn": 396,
-        "arrive": 466,
-        "am": 478,
-        "point": 526,
-        "pm": 574,
+        "title": 526,
+        "body": 538,
+        "basis": 550,
+        "runIn": 526,
+        "arrive": 574,
+        "am": 574,
+        "point": 598,
+        "pm": 622,
         "max": 670,
         "toStartLine": 730
       }
@@ -79,12 +78,7 @@
       "name": "공개 02 최다 호스트왕",
       "start": 766,
       "end": 1052,
-      "poses": [
-        "03_left",
-        "04_right",
-        "10_run_B",
-        "11_run_C"
-      ],
+      "poses": ["03_left", "04_right", "10_run_B", "11_run_C"],
       "cues": {
         "title": 766,
         "body": 778,
@@ -101,10 +95,7 @@
       "name": "공개 03 인증샷 모집",
       "start": 1053,
       "end": 1245,
-      "poses": [
-        "01_front",
-        "07_point_up"
-      ],
+      "poses": ["01_front", "07_point_up"],
       "cues": {
         "title": 1053,
         "examples": 1078,
@@ -117,10 +108,7 @@
       "name": "공개 03 투표로 선정",
       "start": 1246,
       "end": 1437,
-      "poses": [
-        "07_point_up",
-        "08_point_down"
-      ],
+      "poses": ["07_point_up", "08_point_down"],
       "cues": {
         "split": 1246,
         "vote": 1342,
@@ -133,10 +121,7 @@
       "name": "여덟 부문의 상품",
       "start": 1438,
       "end": 1725,
-      "poses": [
-        "07_point_up",
-        "01_front"
-      ],
+      "poses": ["07_point_up", "01_front"],
       "cues": {
         "certificate": 1438,
         "gifticon": 1534,
@@ -150,11 +135,7 @@
       "name": "다섯 개의 빈자리",
       "start": 1726,
       "end": 1917,
-      "poses": [
-        "05_above",
-        "04_right",
-        "02_back"
-      ],
+      "poses": ["05_above", "04_right", "02_back"],
       "cues": {
         "stop": 1726,
         "side": 1790,
@@ -167,15 +148,7 @@
       "name": "달성 조건은?! → 주인공 클로즈업: 쉿! 비밀!",
       "start": 1918,
       "end": 2300,
-      "poses": [
-        "02_back",
-        "03_left",
-        "04_right",
-        "01_front",
-        "07_point_up",
-        "08_point_down",
-        "06_below"
-      ],
+      "poses": ["02_back", "03_left", "04_right", "01_front", "07_point_up", "08_point_down", "06_below"],
       "cues": {
         "question": 1918,
         "qmark": 1942,
@@ -194,12 +167,7 @@
       "name": "시크릿 01",
       "start": 2301,
       "end": 2396,
-      "poses": [
-        "09_run_A",
-        "10_run_B",
-        "11_run_C",
-        "12_run_D"
-      ],
+      "poses": ["09_run_A", "10_run_B", "11_run_C", "12_run_D"],
       "cues": {}
     },
     {
@@ -207,12 +175,7 @@
       "name": "시크릿 02",
       "start": 2397,
       "end": 2492,
-      "poses": [
-        "10_run_B",
-        "11_run_C",
-        "12_run_D",
-        "09_run_A"
-      ],
+      "poses": ["10_run_B", "11_run_C", "12_run_D", "09_run_A"],
       "cues": {}
     },
     {
@@ -220,12 +183,7 @@
       "name": "시크릿 03",
       "start": 2493,
       "end": 2588,
-      "poses": [
-        "11_run_C",
-        "12_run_D",
-        "09_run_A",
-        "10_run_B"
-      ],
+      "poses": ["11_run_C", "12_run_D", "09_run_A", "10_run_B"],
       "cues": {}
     },
     {
@@ -233,12 +191,7 @@
       "name": "시크릿 04",
       "start": 2589,
       "end": 2684,
-      "poses": [
-        "12_run_D",
-        "09_run_A",
-        "10_run_B",
-        "11_run_C"
-      ],
+      "poses": ["12_run_D", "09_run_A", "10_run_B", "11_run_C"],
       "cues": {
         "rise": 2613,
         "fall": 2637
@@ -249,12 +202,7 @@
       "name": "시크릿 05",
       "start": 2685,
       "end": 2780,
-      "poses": [
-        "09_run_A",
-        "10_run_B",
-        "11_run_C",
-        "01_front"
-      ],
+      "poses": ["09_run_A", "10_run_B", "11_run_C", "01_front"],
       "cues": {
         "stop": 2733,
         "toList": 2748
@@ -265,9 +213,7 @@
       "name": "이름 다섯 개를 한눈에",
       "start": 2781,
       "end": 2876,
-      "poses": [
-        "02_back"
-      ],
+      "poses": ["02_back"],
       "cues": {
         "lanes": 2829,
         "clearNames": 2862,
@@ -279,10 +225,7 @@
       "name": "매주 일요일 저녁 달성 현황과 힌트",
       "start": 2877,
       "end": 3068,
-      "poses": [
-        "08_point_down",
-        "07_point_up"
-      ],
+      "poses": ["08_point_down", "07_point_up"],
       "cues": {
         "tiles": [2877, 2901, 2925, 2949],
         "body": 2889,
@@ -295,12 +238,7 @@
       "name": "마감과 결과 발표",
       "start": 3069,
       "end": 3284,
-      "poses": [
-        "10_run_B",
-        "09_run_A",
-        "07_point_up",
-        "00_hero"
-      ],
+      "poses": ["10_run_B", "09_run_A", "07_point_up", "00_hero"],
       "cues": {
         "split": 3069,
         "runIn": 3094,

@@ -98,6 +98,70 @@ function confetti(ctx, f, f0, x0, y0, n = 44, life = 96) {
   }
 }
 
+// 반짝 터짐: f0에 (x,y)에서 짧은 선 여러 개가 밖으로 튀어나감
+function burst(ctx, f, f0, x, y, col = C.lime, r = 80, n = 10) {
+  const t = inv(f0, f0 + 16, f);
+  if (t <= 0 || t >= 1) return;
+  const e = E.outC(t);
+  ctx.save(); ctx.globalAlpha *= 1 - t; ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineWidth = 8 * (1 - t) + 2;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + hash(i + f0) * 0.4;
+    const r0 = r * (0.35 + 0.65 * e), r1 = r * (0.6 + 0.9 * e);
+    ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); ctx.stroke();
+  }
+  ctx.restore();
+}
+// 회전하는 햇살(트로피 뒤)
+function sunburst(ctx, f, cx, cy, alpha, n = 18, col = '#2B2540') {
+  if (alpha <= 0) return;
+  const rot = f * 0.006;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = col;
+  for (let i = 0; i < n; i++) {
+    const a0 = rot + (i / n) * Math.PI * 2, a1 = a0 + Math.PI / n;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a0) * 1800, cy + Math.sin(a0) * 1800); ctx.lineTo(cx + Math.cos(a1) * 1800, cy + Math.sin(a1) * 1800); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+// 위에서 비추는 조명(좌우로 흔들림)
+function spotlight(ctx, f, x0, tx, ty, alpha, phase = 0) {
+  if (alpha <= 0) return;
+  const sw = Math.sin(f / 26 + phase) * 140;
+  const g = ctx.createLinearGradient(x0, -40, tx + sw, ty);
+  g.addColorStop(0, `rgba(255,246,228,${0.32 * alpha})`); g.addColorStop(1, 'rgba(255,246,228,0)');
+  ctx.save(); ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(x0 - 30, -40); ctx.lineTo(x0 + 30, -40); ctx.lineTo(tx + sw + 260, ty); ctx.lineTo(tx + sw - 260, ty); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+// 트로피(코드로 그림). (cx, top) = 컵 윗가장자리 가운데, h = 전체 높이
+function trophy(ctx, f, cx, top, h, alpha = 1) {
+  if (alpha <= 0) return;
+  const k = h / 600;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(cx, top); ctx.scale(k, k);
+  ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = C.ink;
+  // 손잡이
+  ctx.lineWidth = 26; ctx.strokeStyle = C.lav;
+  for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.arc(sgn * 178, 110, 78, sgn < 0 ? Math.PI * 0.5 : -Math.PI * 0.5, sgn < 0 ? Math.PI * 1.5 : Math.PI * 0.5, false); ctx.stroke(); }
+  ctx.lineWidth = 10; ctx.strokeStyle = C.ink;
+  // 컵
+  ctx.beginPath(); ctx.moveTo(-190, 0); ctx.lineTo(190, 0); ctx.bezierCurveTo(190, 200, 120, 300, 34, 320); ctx.lineTo(-34, 320); ctx.bezierCurveTo(-120, 300, -190, 200, -190, 0); ctx.closePath();
+  ctx.fillStyle = C.lime; ctx.fill(); ctx.stroke();
+  // 윗면
+  ctx.beginPath(); ctx.ellipse(0, 0, 190, 30, 0, 0, Math.PI * 2); ctx.fillStyle = '#B9D81F'; ctx.fill(); ctx.stroke();
+  // 별 무늬
+  star(ctx, 0, 150, 70, C.ink, 1, 0.3);
+  // 빛 줄기(지나가는 광택)
+  const sh = ((f % 72) / 72) * 520 - 260;
+  ctx.save(); ctx.beginPath(); ctx.moveTo(-190, 0); ctx.lineTo(190, 0); ctx.bezierCurveTo(190, 200, 120, 300, 34, 320); ctx.lineTo(-34, 320); ctx.bezierCurveTo(-120, 300, -190, 200, -190, 0); ctx.clip();
+  ctx.globalAlpha *= 0.55; ctx.fillStyle = C.cream; ctx.beginPath(); ctx.moveTo(sh - 30, -40); ctx.lineTo(sh + 20, -40); ctx.lineTo(sh - 80, 360); ctx.lineTo(sh - 130, 360); ctx.closePath(); ctx.fill(); ctx.restore();
+  // 기둥 + 받침
+  ctx.beginPath(); ctx.rect(-30, 318, 60, 110); ctx.fillStyle = '#B9D81F'; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-110, 428); ctx.lineTo(110, 428); ctx.lineTo(130, 470); ctx.lineTo(-130, 470); ctx.closePath(); ctx.fillStyle = C.lime; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.rect(-170, 470, 340, 110); ctx.fillStyle = C.track; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.lav; ctx.fillRect(-120, 500, 240, 50);
+  text(ctx, 'S2', 0, 541, { fam: FONT.en, size: 44, color: C.ink, align: 'center' });
+  ctx.restore();
+}
+
 // =====================================================================
 // 01 가로 포스터 → 앞발 밑창으로 확대해 들어감  (F0~190)
 // =====================================================================
@@ -195,21 +259,18 @@ function s02(ctx, f, opt = {}) {
     ctx.restore();
   }
   header(env, ctx, T2.label, 'dark', ramp(f, c.sole + 8, 12));
-  // 글자(오른쪽, 주인공 뒤에 남음)
+  // 글자(오른쪽, 주인공 뒤에 남음): 5월 한 달 동안 열리는 / 러닝 어워즈
   const cx = 1400;
-  const l1 = enter(f, c.public, 10), l2 = enter(f, c.secret, 10);
-  runs(ctx, [{ t: T2.public, alpha: l1.a, dy: l1.dy }, { t: T2.secret, alpha: l2.a, dy: l2.dy }], cx, 336, { fam: FONT.bodyXB, size: 68, color: C.cream, align: 'center' });
-  const tt = enter(f, c.total, 10), pop = 1 + 0.28 * (1 - E.outBack(inv(c.total, c.total + 10, f)));
-  // "총 8개 부문" : 8만 더 크게
-  const r = runs(ctx, [{ t: T2.totalA, alpha: 0 }, { t: T2.totalNum, size: 220, alpha: 0 }, { t: T2.totalB, alpha: 0 }], cx, 566, { fam: FONT.title, size: 150, color: C.lime, align: 'center', skew: SKEW });
-  text(ctx, T2.totalA, r.pos[0].x, 566, { fam: FONT.title, size: 150, color: C.lime, skew: SKEW, alpha: tt.a, dy: tt.dy });
-  text(ctx, T2.totalB, r.pos[2].x, 566, { fam: FONT.title, size: 150, color: C.lime, skew: SKEW, alpha: tt.a, dy: tt.dy });
-  if (tt.a > 0) {
-    ctx.save(); const px = r.pos[1].x + r.pos[1].w / 2; ctx.translate(px, 566); ctx.scale(pop, pop); ctx.translate(-px, -566);
-    text(ctx, T2.totalNum, r.pos[1].x, 566, { fam: FONT.title, size: 220, color: C.lime, skew: SKEW, alpha: Math.min(1, tt.a * 1.5) });
+  const l1 = enter(f, c.public, 10), l2 = ramp(f, c.secret, 12, E.outBack);
+  text(ctx, T2.line1, cx, 380, { fam: FONT.bodyXB, size: 68, color: C.cream, align: 'center', alpha: l1.a, dy: l1.dy });
+  if (l2 > 0) {
+    const sz = fitSize(ctx, T2.title, FONT.title, 160, 115, 900);
+    ctx.save(); ctx.translate(cx, 520); ctx.scale(l2, l2); ctx.translate(-cx, -520);
+    text(ctx, T2.title, cx, 566, { fam: FONT.title, size: sz, color: C.lime, align: 'center', skew: SKEW, alpha: clamp(l2 * 2) });
     ctx.restore();
+    burst(ctx, f, c.secret + 4, cx + 330, 450, C.lime, 90);
   }
-  const pe = enter(f, c.hero, 12);
+  const pe = enter(f, c.total, 12);
   pill(ctx, T2.period, cx, 690, { fam: FONT.bodyXB, size: 52, bg: C.lav, fg: C.ink, align: 'center', alpha: pe.a, dy: pe.dy });
   // 주인공
   if (opt.noChar) return;
@@ -221,6 +282,62 @@ function s02(ctx, f, opt = {}) {
   } else if (f >= c.run) {
     drawRun(env, ctx, st, cam, gy, S02.S, { glow: 0.9 });
   }
+}
+
+// =====================================================================
+// 02b 어워즈! 트로피 + 총 8개 부문 + 상장·기프티콘 (F382~525, 첫 강박)
+// =====================================================================
+const S2B = { tx: 560, ttop: 250, th: 600, charX: 930, S: 380 };
+function s02b(ctx, f) {
+  const c = sc('s02b').cues, t = T.s02b;
+  bgInk(env, ctx);
+  sunburst(ctx, f, S2B.tx, 470, ramp(f, c.trophy, 12));
+  spotlight(ctx, f, 160, S2B.tx, 900, ramp(f, c.trophy, 10), 0);
+  spotlight(ctx, f, 1000, S2B.tx, 900, ramp(f, c.trophy + 6, 10), 2.2);
+  trackBand(ctx, DARK_TRACK);
+  header(env, ctx, t.label, 'dark', 1);
+  // 트로피: 첫 강박에 아래에서 튀어 오름
+  const up = ramp(f, c.trophy, 14, E.outBack);
+  const g = ctx.createRadialGradient(S2B.tx, 420, 0, S2B.tx, 420, 420);
+  g.addColorStop(0, `rgba(220,255,41,${0.28 * up * (0.7 + 0.3 * beatPulse(f, 4))})`); g.addColorStop(1, 'rgba(220,255,41,0)');
+  ctx.fillStyle = g; ctx.fillRect(S2B.tx - 420, 0, 840, 900);
+  trophy(ctx, f, S2B.tx, S2B.ttop + (1 - up) * 700, S2B.th, clamp(up * 3));
+  twinkles(ctx, f, [[300, 260, 30, C.lime, 0], [830, 300, 22, C.cream, 1], [360, 700, 18, C.lav, 2], [800, 620, 24, C.lime, 1]], up);
+  burst(ctx, f, c.trophy + 6, S2B.tx, 300, C.lime, 260, 14);
+  burst(ctx, f, c.star, S2B.tx, 300, C.cream, 220, 12);
+  confetti(ctx, f, c.trophy + 4, S2B.tx, 260, 60, 100);
+  confetti(ctx, f, c.star, S2B.tx - 200, 300, 34, 60);
+  // 글(오른쪽)
+  const x = 1080, maxW = W - M - x;
+  const ka = enter(f, c.trophy, 8);
+  pill(ctx, t.kicker, x, 300, { fam: FONT.en, size: 48, bg: C.lime, fg: C.ink, alpha: ka.a, dy: ka.dy });
+  const ma = enter(f, c.mix, 10);
+  text(ctx, t.mix, x, 420, { fam: FONT.bodyXB, size: 60, color: C.cream, alpha: ma.a, dy: ma.dy });
+  const ta = ramp(f, c.total, 12, E.outBack);
+  if (ta > 0) {
+    const size = Math.min(150, 150 * maxW / (measure(ctx, t.totalA + t.totalB, FONT.title, 150) + measure(ctx, t.totalNum, FONT.title, 220)));
+    const r = runs(ctx, [{ t: t.totalA, alpha: 0 }, { t: t.totalNum, size: size * 1.45, alpha: 0 }, { t: t.totalB, alpha: 0 }], x, 590, { fam: FONT.title, size, color: C.lime, skew: SKEW });
+    ctx.save(); ctx.translate(x, 540); ctx.scale(ta, ta); ctx.translate(-x, -540);
+    const op = clamp(ta * 2);
+    text(ctx, t.totalA, r.pos[0].x, 590, { fam: FONT.title, size, color: C.lime, skew: SKEW, alpha: op });
+    text(ctx, t.totalB, r.pos[2].x, 590, { fam: FONT.title, size, color: C.lime, skew: SKEW, alpha: op });
+    const pz = 1 + 0.08 * beatPulse(f, 5);
+    const px = r.pos[1].x + r.pos[1].w / 2;
+    ctx.translate(px, 560); ctx.scale(pz, pz); ctx.translate(-px, -560);
+    text(ctx, t.totalNum, r.pos[1].x, 590, { fam: FONT.title, size: size * 1.45, color: C.cream, skew: SKEW, alpha: op });
+    ctx.restore();
+    burst(ctx, f, c.total + 4, r.pos[1].x + r.pos[1].w / 2, 520, C.cream, 130);
+  }
+  const pa = enter(f, c.prize, 10);
+  pill(ctx, t.prize, x, 720, { fam: FONT.bodyXB, size: 50, bg: C.lav, fg: C.ink, alpha: pa.a, dy: pa.dy });
+}
+function s02bchar(ctx, f) {
+  const c = sc('s02b').cues, gy = trackTop(DARK_TRACK)(S2B.charX) + 30;
+  // 강박에 별 점프로 착지 → 주먹 불끈 → 박수
+  const seq = [[c.trophy, 'M21'], [c.total, 'M55'], [c.clap, 'M56'], [c.star, 'M55']];
+  let name = 'M21'; for (const [cf, nm] of seq) if (f >= cf - 12) name = nm;
+  const lift = f < c.trophy + 14 ? -260 * (1 - E.outQ(inv(c.trophy - 4, c.trophy + 14, f))) : 0;
+  pose(env, ctx, name, S2B.charX, gy, S2B.S, { glow: 0.9, dy: lift + standDy(f, [c.total, c.clap, c.star, 502], 8, 56) });
 }
 
 // =====================================================================
@@ -274,7 +391,7 @@ function s03char(ctx, f) {
     drawRun(env, ctx, st, 0, gy, S03.S);
   } else if (f < cue('s04', 'title')) {
     // 착지는 박 위(526·574·670·718), 자세는 공중(착지 12프레임 전)에서 바뀜
-    const sw = f < c.point - 12 ? '05_above' : f < c.max - 12 ? '08_point_down' : f < 706 ? '07_point_up' : '03_left';
+    const sw = f < c.point - 12 ? 'M07' : f < c.max - 12 ? '08_point_down' : f < 706 ? 'M39' : '03_left';
     pose(env, ctx, sw, S03.x, gy, S03.S, { dy: standDy(f, [c.point, c.pm, c.max, 718], 7, 46) });
   }
 }
@@ -320,6 +437,8 @@ function s03(ctx, f) {
   cellsDraw(ctx, f, top, cellA);
   const ya = top(S03.cellAm) + 30 + 75, yp = top(S03.cellPm) + 30 + 75;
   stampDraw(ctx, S03.cellAm + 70, ya, t3.stamp, inv(c.am, c.am + 14, f), -0.18, cellA);
+  burst(ctx, f, c.am + 6, S03.cellAm + 70, ya, C.lime, 120);
+  burst(ctx, f, c.pm + 6, S03.cellPm + 70, yp, C.lime, 120);
   // 두 번째 도장의 테두리 → 출발선
   if (f < c.toStartLine) stampDraw(ctx, S03.cellPm + 70, yp, t3.stamp, inv(c.pm, c.pm + 14, f), 0.14, 1);
   else ringToStartLine(ctx, f, top, S03.cellPm + 70, yp);
@@ -393,6 +512,7 @@ function s04(ctx, f) {
     strokePartial(ctx, [[pb.x + 30, 0], [pb.x + 42, 13], [pb.x + 64, -14]], ramp(f, c.count + 4, 8), C.ink, 7);
     ctx.restore();
   }
+  burst(ctx, f, c.count + 4, 926, 846, C.track, 150);
   // 두 배번을 감싼 사각형 → 카메라 뷰파인더
   if (f >= c.frame) frameToViewfinder(ctx, f);
 }
@@ -411,8 +531,9 @@ function s0304char(ctx, f) {
   // 03 → 04 이어지는 주인공
   const c4 = sc('s04').cues, P = A.poses, gy = gyLav();
   if (f < c4.title) return s03char(ctx, f);
-  if (f < c4.crewBib - 12) return pose(env, ctx, '03_left', S03.x, gy, S03.S, { dy: standDy(f, [c4.hostBib], 7, 46) });
-  if (f < c4.cross) return pose(env, ctx, '04_right', S03.x, gy, S03.S, { dy: standDy(f, [c4.crewBib], 7, 46) });
+  if (f < c4.hostBib - 12) return pose(env, ctx, '03_left', S03.x, gy, S03.S, { dy: standDy(f, [], 7, 46) });
+  if (f < c4.crewBib - 12) return pose(env, ctx, 'M41', S03.x, gy, S03.S, { dy: standDy(f, [c4.hostBib], 7, 46) });
+  if (f < c4.cross) return pose(env, ctx, 'M42', S03.x, gy, S03.S, { dy: standDy(f, [c4.crewBib], 7, 46) });
   const stop = c4.cross + 24;
   if (f < stop) {
     const xRef = S03.x + (P['10_run_B'].foot - P['10_run_B'].dot[0]) * S03.S;
@@ -422,7 +543,7 @@ function s0304char(ctx, f) {
   const xRef0 = S03.x + (P['10_run_B'].foot - P['10_run_B'].dot[0]) * S03.S;
   const xr = runState(env, stop, c4.cross, xRef0, S03.S, S03.stride).dotX;
   const hop = sc('s05').start - 13;
-  if (f < hop) return pose(env, ctx, '03_left', xr, gy, S03.S, { dy: standDy(f, [c4.count, c4.frame], 7, 46) * (1 - inv(hop - 8, hop, f)) });
+  if (f < hop) return pose(env, ctx, f < c4.count - 12 ? '03_left' : f < c4.frame - 12 ? 'M39' : 'M38', xr, gy, S03.S, { dy: standDy(f, [c4.count, c4.frame], 7, 46) * (1 - inv(hop - 8, hop, f)) });
   // 뷰파인더 안으로 한 번 뛰어 들어감(정면)
   const t = inv(hop, sc('s05').start, f);
   const x = lerp(xr, PH.cx, E.inOutC(t)), g = lerp(gy, PH.cy + PH.charGy, E.inOutC(t));
@@ -486,9 +607,10 @@ function s05(ctx, f) {
   const narrow = ramp(f, c.title, c.freeze - c.title - 6, E.inOutC);
   const k = ramp(f, c.freeze, 14, E.outC);
   const rot = -0.07 * E.outBack(inv(c.freeze, c.freeze + 18, f));
-  const name = f < c.freeze ? '01_front' : '07_point_up';
+  const name = f < c.examples - 12 ? '01_front' : f < c.talk - 12 ? 'M42' : f < c.freeze - 12 ? 'M37' : 'M40';
   if (k > 0) {
     photo(ctx, { cx: PH.cx, cy: PH.cy, rot }, k, charInPhoto(name));
+    burst(ctx, f, c.freeze, PH.cx, PH.cy, C.ink, 380, 14);
     star(ctx, 1772, 236, 44 * E.outBack(ramp(f, c.freeze + 10, 12)) * (1 + 0.22 * beatPulse(f, 4)), C.ink, ramp(f, c.freeze + 10, 8));
     star(ctx, 1170, 260, 22 * ramp(f, c.freeze + 22, 10, E.outBack) * (0.7 + 0.5 * beatPulse(f + 12, 4)), C.track, ramp(f, c.freeze + 22, 8));
   } else {
@@ -504,10 +626,10 @@ function s05(ctx, f) {
   if (fl > 0.01) { ctx.save(); ctx.globalAlpha = 0.6 * fl; ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H); ctx.restore(); }
 }
 const QUAD = [
-  { cx: 1288, cy: 392, rot: -0.05, pose: '01_front' },
-  { cx: 1612, cy: 392, rot: 0.05, pose: '07_point_up' },
+  { cx: 1288, cy: 392, rot: -0.05, pose: 'M37' },
+  { cx: 1612, cy: 392, rot: 0.05, pose: 'M40' },
   { cx: 1288, cy: 740, rot: 0.035, pose: '12_run_D' },
-  { cx: 1612, cy: 740, rot: -0.035, pose: '08_point_down' },
+  { cx: 1612, cy: 740, rot: -0.035, pose: 'M39' },
 ];
 const QS = 0.5;
 function s06(ctx, f) {
@@ -561,6 +683,7 @@ function checkedPhoto(ctx, f) {
     ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     const ck = ramp(f, c.vote + 4, 12, E.inOutC) * (1 - ramp(f, c7.certificate - 10, 10));
     strokePartial(ctx, [[bx - r * 0.42, by + r * 0.02], [bx - r * 0.1, by + r * 0.32], [bx + r * 0.45, by - r * 0.33]], ck, C.ink, 9 * r / 44);
+    burst(ctx, f, c.vote + 4, bx0, by0, C.track, 120);
     const st = ramp(f, c7.certificate - 10, 12);
     if (st > 0) star(ctx, bx, by, r * 0.62 * st, C.ink, st);
   }
@@ -670,6 +793,8 @@ function s07(ctx, f) {
   const g = ramp(f, c.gifticon, 14, E.outBack);
   const pop = 1 + 0.16 * (1 - E.outC(inv(c.gifticon + 6, c.gifticon + 20, f)));
   gifticon(ctx, lerp(980, 690, g), 730, lerp(0.12, 0.05, g), clamp(g * 3) * cardOut, pop);
+  burst(ctx, f, c.gifticon + 4, 690, 730, C.lime, 280, 14);
+  confetti(ctx, f, c.gifticon + 2, 690, 640, 36, 80);
   // 상장 리본이 트랙으로 풀림 → 여덟 표시
   const marks = marksLayout(top);
   const rb = ramp(f, c.ribbon, 22, E.inOutC);
@@ -722,7 +847,7 @@ function s07char(ctx, f) {
     const st = runState(env, f, stop, xRef, S07.S, S07.stride);
     return drawRun(env, ctx, st, 0, gy, S07.S, { glow: 0.9 });
   }
-  pose(env, ctx, f < c.gifticon - 12 ? '01_front' : '07_point_up', S07.x, gy, S07.S, { glow: 0.9, dy: standDy(f, [c.gifticon, c.ribbon], 8, 50) * (1 - ramp(f, sc('s07').end - 6, 6)) });
+  pose(env, ctx, f < c.gifticon - 12 ? 'M59' : f < c.ribbon - 12 ? 'M55' : 'M56', S07.x, gy, S07.S, { glow: 0.9, dy: standDy(f, [c.gifticon, c.ribbon], 8, 50) * (1 - ramp(f, sc('s07').end - 6, 6)) });
 }
 function s08(ctx, f) {
   const c = sc('s08').cues, t8 = T.s08;
@@ -741,8 +866,8 @@ function s08(ctx, f) {
   text(ctx, t8.sub, M, 800, { fam: FONT.bodyXB, size: 64, color: C.lime, alpha: sa.a, dy: sa.dy });
   // 주인공: 멈춤(위에서) → 옆 → 등 돌려 다섯 칸을 봄
   const gy = gyDark();
-  const name = f < c.side ? '05_above' : f < c.turn ? '04_right' : '02_back';
-  pose(env, ctx, name, S07.x, gy, S07.S, { glow: 0.9, dy: standDy(f, [c.turn], 7, 44) * (1 - ramp(f, c.descend, 10)) });
+  const name = f < c.side - 12 ? 'M31' : f < c.turn - 12 ? 'M32' : '02_back';
+  pose(env, ctx, name, S07.x, gy, S07.S, { glow: 0.9, dy: standDy(f, [c.side + 8, c.turn], 7, 44) * (1 - ramp(f, c.descend, 10)) });
 }
 
 // =====================================================================
@@ -752,7 +877,7 @@ const S09 = { S: 480, x: 1580 };
 // 박마다 하나씩 떠오르는 물음표 [x, y, 크기, 기울기]
 const QMARKS = [[1190, 290, 130, -0.16], [330, 690, 104, 0.14], [1010, 720, 128, -0.08], [1800, 300, 92, 0.2]];
 // 클로즈업 카메라: 넓은 화면의 점 P(주인공 머리 위 가운데)가 화면 Q로, 배율 Z
-const CU = { P: [1591, 423], Q: [960, 64], Z: 2.6 };
+const CU = { P: [1591, 423], Q: [1210, 96], Z: 2.3 };
 function s09cam(f) {
   const c = sc('s09').cues;
   const k = ramp(f, c.push, c.shh - c.push, E.inC) * (1 - ramp(f, c.jump, 12, E.inOutC));   // 0=넓은 화면, 1=클로즈업
@@ -798,7 +923,7 @@ function popScale(f, f0, out, dur = 10) {
 function shhPop(ctx, f, f0, out) {
   const p = popScale(f, f0, out);
   if (p <= 0.001 || f < f0) return;
-  const cx = 470, cy = 330, w = 560, h = 310, s = p * (1 + 0.05 * beatPulse(f, 5));
+  const cx = 420, cy = 300, w = 560, h = 310, s = p * (1 + 0.05 * beatPulse(f, 5));
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.06 + 0.03 * Math.sin((f - f0) / 7)); ctx.scale(s, s);
   ctx.beginPath();
   ctx.moveTo(-w / 2 + 40, -h / 2); ctx.lineTo(w / 2 - 40, -h / 2); ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 40);
@@ -815,7 +940,7 @@ function secretPop(ctx, f, f0, out) {
   if (p <= 0.001) return;
   const slam = 1 + 0.8 * (1 - E.outC(inv(f0, f0 + 8, f)));
   const s = p * slam * (1 + 0.05 * beatPulse(f, 5) * ramp(f, f0 + 12, 6));
-  const cx = 1440, cy = 800, w = 700, h = 260;
+  const cx = 520, cy = 790, w = 700, h = 260;
   ctx.save(); ctx.globalAlpha *= clamp(inv(f0, f0 + 3, f));
   ctx.translate(cx, cy); ctx.rotate(-0.05); ctx.scale(s, s);
   const k = SKEW * h;
@@ -884,8 +1009,8 @@ function s09char(ctx, f) {
   ctx.save(); camApply(ctx, cm);
   if (f < c.stomp) {
     // 착지는 박 위, 자세는 공중(착지 12프레임 전)에서 바뀜
-    const seq = [[c.look[0], '03_left'], [c.look[1], '04_right'], [c.look[2], '03_left'], [c.look[3], '04_right'],
-      [c.shh, '01_front'], [c.secret, '02_back'], [c.turn, '01_front'], [c.build, '07_point_up']];
+    const seq = [[c.look[0], 'M31'], [c.look[1], 'M36'], [c.look[2], 'M32'], [c.look[3], 'M33'],
+      [c.shh, 'M34'], [c.secret, 'M28'], [c.turn, 'M47'], [c.build, 'M19']];
     let name = '02_back';
     for (const [cf, nm] of seq) if (f >= cf - 12) name = nm;
     const amp = lerp(6, 16, ramp(f, c.build, c.stomp - c.build, E.inQ));
@@ -893,7 +1018,7 @@ function s09char(ctx, f) {
     pose(env, ctx, name, S09.x, gy, S09.S, { glow: 0.9, dy });
   } else if (f < c.jump) {
     const dy = -Math.abs(Math.sin(Math.PI * (f - c.stomp) / 12)) * 18;
-    pose(env, ctx, '08_point_down', S09.x, gy, S09.S, { glow: 0.9, dy });
+    pose(env, ctx, 'M19', S09.x, gy, S09.S, { glow: 0.9, dy });
   } else {
     // 화면 밖으로 점프(아래에서 올려다본 모습) — 카메라는 그 사이 넓은 화면으로 빠짐
     const t = inv(c.jump, sc('s10').start - 12, f);
@@ -938,6 +1063,7 @@ function secretScene(ctx, f, i) {
   // 번호 (외곽선)
   const num = String(i + 1).padStart(2, '0');
   const nw = text(ctx, num, M, 396, { fam: FONT.en, size: 200, color: C.lav, stroke: 3, alpha: fadeOut });
+  burst(ctx, f, f0, M + nw / 2, 320, C.lime, 130);
   text(ctx, '/ 05', M + nw + 26, 396, { fam: FONT.en, size: 64, color: C.lav, alpha: fadeOut });
   // 이름: 첫 프레임부터 전체가 보이고 96프레임 동안 고정
   const col = k => (s.colors[k] === 'lime' ? C.lime : C.cream);
@@ -1014,7 +1140,7 @@ function secretChar(ctx, f) {
   // 마지막 디딤에서 정면으로 멈춤(점·발 정렬)
   const dotX = st.dotX - cam;
   const c15 = sc('s15');
-  if (f < c15.start) return pose(env, ctx, '01_front', dotX, gy, SEC.S, { glow: 0.9 });
+  if (f < c15.start) return pose(env, ctx, f < cue('s14', 'stop') + 20 ? 'M14' : '01_front', dotX, gy, SEC.S, { glow: 0.9, dy: standDy(f, [cue('s14', 'stop') + 32], 6, 40) });
 }
 
 // =====================================================================
@@ -1103,6 +1229,7 @@ function sunTile(ctx, f, i, alpha) {
   text(ctx, t6.days[i], cx, R.y + 160, { fam: FONT.en, size: 112, color: last ? C.lime : mixColor(C.cream, C.lime, lit), align: 'center' });
   tileIcons(ctx, cx, R.y + 208, ramp(f, f0 + 6, 12, E.outBack), 1);
   ctx.restore();
+  burst(ctx, f, f0 + 4, cx, cy, last ? C.lime : C.lav, 150);
 }
 function s16(ctx, f, opt = {}) {
   const c = sc('s16').cues, t6 = T.s16, f0 = sc('s16').start, fl = c.flip;
@@ -1188,7 +1315,7 @@ function s1516char(ctx, f) {
   }
   const a = 1 - ramp(f, c16.flip, 12);
   let k = 0; c16.poses.forEach((p, i) => { if (f >= p - 12) k = i; });
-  pose(env, ctx, k % 2 ? '07_point_up' : '08_point_down', x16, g16, 430, { glow: 0.9, alpha: a, dy: standDy(f, c16.poses.slice(1), 7, 50) });
+  pose(env, ctx, ['M44', 'M46', 'M47', 'M43'][k], x16, g16, 430, { glow: 0.9, alpha: a, dy: standDy(f, c16.poses.slice(1), 7, 50) });
 }
 
 // =====================================================================
@@ -1228,6 +1355,9 @@ function s17(ctx, f) {
   text(ctx, t7.close, S17.n30.x, 790, { fam: FONT.bodyXB, size: 56, color: C.cream, align: 'center', alpha: a1.a, dy: a1.dy });
   const aw = fitSize(ctx, t7.announce, FONT.bodyXB, 60, 48, (S17C.x - 200 - S17.band.cx) * 2);
   text(ctx, t7.announce, S17.band.cx, 822, { fam: FONT.bodyXB, size: aw, color: C.lime, align: 'center', alpha: a2.a, dy: a2.dy });
+  // 31 공개 강박: 반짝 + 꽃가루
+  burst(ctx, f, c.split + 4, S17.n31.x, 520, C.lime, 330, 16);
+  confetti(ctx, f, c.split + 2, S17.n31.x, 300, 40, 90);
   // 결승선 통과: 꽃가루
   ctx.save(); ctx.globalAlpha *= g;
   confetti(ctx, f, c.confetti, S17C.finish + 22, top(S17C.finish) - 10, 48, 96);
@@ -1254,7 +1384,7 @@ function s17char(ctx, f) {
     const st = runState(env, f, c.point, xRef, S17C.S, S17C.stride);
     return drawRun(env, ctx, st, 0, gy, S17C.S, { glow: 0.9 });
   }
-  if (f < c.heroPose) return pose(env, ctx, '07_point_up', S17C.x, gy, S17C.S, { glow: 0.9, dy: standDy(f, [c.point + 48], 7, 50) * (1 - inv(c.heroPose - 8, c.heroPose, f)) });
+  if (f < c.heroPose) return pose(env, ctx, f < c.point + 36 ? 'M12' : 'M55', S17C.x, gy, S17C.S, { glow: 0.9, dy: standDy(f, [c.point + 48], 7, 50) * (1 - inv(c.heroPose - 8, c.heroPose, f)) });
   // 첫 장면의 달리기 자세(00_hero) → 포스터 속 같은 자리로 뛰어듦(16프레임), 포스터가 열리면 그림에 녹아듦
   const D0 = poseSize(env, '00_hero', S17C.S);
   const H0 = { left: S17C.x - P['00_hero'].dot[0] * D0, gy, S: S17C.S };
@@ -1314,9 +1444,9 @@ export function setup(e) {
   if (e.timeline.beat) Object.assign(clock.beat, e.timeline.beat);
 }
 // 장면이 바뀌는 박(강박 포함)마다 화면이 살짝 튀었다 돌아옴
-const PUNCH = ['s02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17'];
+const PUNCH = ['s02', 's02b', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17'];
 // 트랙이 보이는 장면 전환 박에는 속도선이 트랙 위를 스침(달리는 방향, 오른쪽→왼쪽)
-const WHOOSH = ['s03', 's04', 's05', 's06', 's07', 's08', 's10', 's11', 's12', 's13', 's14', 's17'];
+const WHOOSH = ['s04', 's05', 's06', 's07', 's08', 's10', 's11', 's12', 's13', 's14', 's17'];
 function punchAt(f) {
   const ps = PUNCH.map(id => sc(id).start).concat([cue('s09', 'shh'), cue('s09', 'secret')]);
   let k = 1;
@@ -1338,27 +1468,43 @@ export function renderFrame(ctx, f) {
   }
   ctx.restore();
 }
+function whip(ctx, f, f0, dur, drawA, drawB) {
+  const t = E.inOutC(inv(f0, f0 + dur, f)), dx = W * t;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W - dx, H); ctx.clip(); ctx.translate(-dx, 0); drawA(); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(W - dx, 0, dx, H); ctx.clip(); ctx.translate(W - dx, 0); drawB(); ctx.restore();
+  // 이음매의 라임 띠 + 속도선
+  const sx = W - dx;
+  ctx.save(); ctx.fillStyle = C.lime; ctx.beginPath(); ctx.moveTo(sx - 10, 0); ctx.lineTo(sx + 26, 0); ctx.lineTo(sx - 30, H); ctx.lineTo(sx - 66, H); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = Math.sin(Math.PI * t) * 0.8; ctx.fillStyle = C.cream;
+  for (let i = 0; i < 9; i++) { const y = 80 + i * 112 + hash(i) * 40, len = 200 + hash(i + 9) * 400; ctx.fillRect(sx + 40 + hash(i + 3) * 300, y, len, 4); }
+  ctx.restore();
+}
 function drawScenes(ctx, f) {
   const s = id => sc(id).start;
   ctx.save();
   if (f < s('s02')) {
     s01(ctx, f);
-  } else if (f < s('s03')) {
+  } else if (f < s('s02b')) {
     s02(ctx, f);
     soleCover(ctx, f);
-  } else if (f < s('s03') + 14) {
-    // 첫 강박: 발 밑 출석 칸에서 도장 고리가 퍼지며 공개 01로
+  } else if (f < s('s02b') + 14) {
+    // 첫 강박: 발 밑 출석 칸에서 고리가 퍼지며 어워즈 장면으로
     const { cam, cellW } = s02run(f);
     const top = trackTop(S02.track);
     const cx = cellW - cam, cy = top(cx) + 44;
-    const t = inv(s('s03'), s('s03') + 12, f);
+    const t = inv(s('s02b'), s('s02b') + 12, f);
     const r = 40 + 2300 * E.outC(t);
     s02(ctx, f);
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-    s03(ctx, f); s03char(ctx, f);
+    s02b(ctx, f); s02bchar(ctx, f);
     ctx.restore();
     ctx.save(); ctx.globalAlpha = 1 - t; ctx.strokeStyle = C.lime; ctx.lineWidth = 16;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  } else if (f < s('s03') - 8) {
+    s02b(ctx, f); s02bchar(ctx, f);
+  } else if (f < s('s03') + 6) {
+    // 휙: 어워즈 장면이 왼쪽으로 빠지고 공개 01이 오른쪽에서 들어옴(달리는 방향)
+    whip(ctx, f, s('s03') - 8, 14, () => { s02b(ctx, f); s02bchar(ctx, f); }, () => { s03(ctx, f); s0304char(ctx, f); });
   } else if (f < s('s04')) {
     s03(ctx, f); s0304char(ctx, f);
   } else if (f < s('s05')) {

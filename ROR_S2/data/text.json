@@ -6,12 +6,18 @@
   },
   "s02": {
     "label": "5월의 ROR",
-    "public": "공개 3개",
-    "secret": " + 시크릿 5개",
+    "line1": "5월 한 달 동안 열리는",
+    "title": "러닝 어워즈",
+    "period": "5월 1일–30일"
+  },
+  "s02b": {
+    "label": "시크릿 어워즈",
+    "kicker": "AWARDS",
+    "mix": "공개 3개 + 시크릿 5개",
     "totalA": "총 ",
     "totalNum": "8",
     "totalB": "개 부문",
-    "period": "5월 1일–30일"
+    "prize": "상장 + 5,000원 기프티콘"
   },
   "s03": {
     "label": "공개 01",

@@ -9,6 +9,7 @@ Real-ESRGAN x4plus anime_6B (ONNX)로 색과 투명도(알파)를 각각 키웁�
   pip install onnxruntime pillow numpy
   python3 tools/upscale_poses.py --model RealESRGAN_x4plus_anime_6B.onnx
   python3 tools/upscale_poses.py --model RealESRGAN_x4plus_anime_6B.onnx --posters
+  python3 tools/upscale_poses.py --model RealESRGAN_x4plus_anime_6B.onnx --src motions --dst motions_hd --out-scale 2
   (모델: huggingface.co/julienkay/Real-ESRGAN-onnx 의 onnx/RealESRGAN_x4plus_anime_6B.onnx)
 """
 import argparse, glob, os
@@ -38,6 +39,8 @@ def main():
     ap.add_argument('--src', default=os.path.join(ROOT, 'poses'))
     ap.add_argument('--dst', default=os.path.join(ROOT, 'poses_hd'))
     ap.add_argument('--posters', action='store_true', help='포즈 대신 포스터 두 장을 키움')
+    ap.add_argument('--out-scale', type=int, default=4, help='저장 배율(4배로 키운 뒤 이 배율로 줄여 저장, 예: 2)')
+    ap.add_argument('--only', default='', help='쉼표로 나눈 파일 이름 앞부분만(예: M07,M12)')
     a = ap.parse_args()
     sess = ort.InferenceSession(a.model, providers=['CPUExecutionProvider'])
     if a.posters:
@@ -50,7 +53,10 @@ def main():
             print(src, im.size, '->', out.size)
         return
     os.makedirs(a.dst, exist_ok=True)
+    only = [x for x in a.only.split(',') if x]
     for p in sorted(glob.glob(os.path.join(a.src, '*.png'))):
+        if only and not any(os.path.basename(p).startswith(o) for o in only): continue
+        if os.path.exists(os.path.join(a.dst, os.path.basename(p))): continue
         im = Image.open(p).convert('RGBA')
         arr = np.asarray(im).astype(np.float32) / 255
         rgb, alpha = arr[..., :3], arr[..., 3]
@@ -60,8 +66,10 @@ def main():
         big = run(sess, rgb)
         a4 = run(sess, np.repeat(alpha[..., None], 3, axis=2)).mean(axis=2)
         out = np.dstack([big, a4])
-        Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(a.dst, os.path.basename(p)))
-        print(os.path.basename(p), im.size, '->', (im.size[0] * 4, im.size[1] * 4))
+        img = Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA')
+        if a.out_scale != 4: img = img.resize((im.size[0] * a.out_scale, im.size[1] * a.out_scale), Image.LANCZOS)
+        img.save(os.path.join(a.dst, os.path.basename(p)))
+        print(os.path.basename(p), im.size, '->', img.size, flush=True)
 
 if __name__ == '__main__':
     main()

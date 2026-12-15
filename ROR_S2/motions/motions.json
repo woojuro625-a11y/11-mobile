@@ -1,0 +1,777 @@
+{
+  "title": "ROR 시크릿 어워즈 시즌2",
+  "format": "RGBA PNG",
+  "canvas": {
+    "width": 627,
+    "height": 627,
+    "anchorX": 313.5,
+    "anchorY": 561
+  },
+  "notes": "각 파일은 독립된 동작입니다. 원본 비율을 유지하고 캔버스 아래쪽 기준점에 맞춰 배치하세요. 공중 동작은 장면에 맞게 위로 옮기세요.",
+  "examples": [
+    {
+      "name": "출발에서 완주까지",
+      "ids": [
+        "M01",
+        "M07",
+        "M08",
+        "M09",
+        "M10",
+        "M12"
+      ]
+    },
+    {
+      "name": "점프와 착지",
+      "ids": [
+        "M19",
+        "M20",
+        "M21",
+        "M22",
+        "M24"
+      ]
+    },
+    {
+      "name": "비밀 공개",
+      "ids": [
+        "M34",
+        "M36",
+        "M47",
+        "M48",
+        "M43"
+      ]
+    },
+    {
+      "name": "결과 발표",
+      "ids": [
+        "M41",
+        "M35",
+        "M56",
+        "M59",
+        "M57",
+        "M60"
+      ]
+    }
+  ],
+  "poses": [
+    {
+      "id": "M01",
+      "group": "준비 운동",
+      "name": "운동화 끈 묶기",
+      "file": "poses/M01_tie_laces.png",
+      "bounds": {
+        "x": 117,
+        "y": 96,
+        "width": 393,
+        "height": 466
+      }
+    },
+    {
+      "id": "M02",
+      "group": "준비 운동",
+      "name": "뒤꿈치 당기기",
+      "file": "poses/M02_quad_stretch.png",
+      "bounds": {
+        "x": 112,
+        "y": 93,
+        "width": 403,
+        "height": 468
+      }
+    },
+    {
+      "id": "M03",
+      "group": "준비 운동",
+      "name": "런지 스트레칭",
+      "file": "poses/M03_lunge_stretch.png",
+      "bounds": {
+        "x": 89,
+        "y": 138,
+        "width": 449,
+        "height": 423
+      }
+    },
+    {
+      "id": "M04",
+      "group": "준비 운동",
+      "name": "앉아 발끝 잡기",
+      "file": "poses/M04_toe_touch.png",
+      "bounds": {
+        "x": 120,
+        "y": 145,
+        "width": 387,
+        "height": 416
+      }
+    },
+    {
+      "id": "M05",
+      "group": "준비 운동",
+      "name": "옆구리 늘리기",
+      "file": "poses/M05_side_bend.png",
+      "bounds": {
+        "x": 100,
+        "y": 91,
+        "width": 426,
+        "height": 470
+      }
+    },
+    {
+      "id": "M06",
+      "group": "준비 운동",
+      "name": "무릎 끌어안기",
+      "file": "poses/M06_knee_hug.png",
+      "bounds": {
+        "x": 182,
+        "y": 85,
+        "width": 264,
+        "height": 476
+      }
+    },
+    {
+      "id": "M07",
+      "group": "출발과 완주",
+      "name": "러닝 워치 확인",
+      "file": "poses/M07_check_watch.png",
+      "bounds": {
+        "x": 177,
+        "y": 102,
+        "width": 272,
+        "height": 459
+      }
+    },
+    {
+      "id": "M08",
+      "group": "출발과 완주",
+      "name": "출발 준비",
+      "file": "poses/M08_start_crouch.png",
+      "bounds": {
+        "x": 109,
+        "y": 194,
+        "width": 408,
+        "height": 367
+      }
+    },
+    {
+      "id": "M09",
+      "group": "출발과 완주",
+      "name": "힘차게 출발",
+      "file": "poses/M09_take_off.png",
+      "bounds": {
+        "x": 81,
+        "y": 182,
+        "width": 465,
+        "height": 380
+      }
+    },
+    {
+      "id": "M10",
+      "group": "출발과 완주",
+      "name": "정면 질주",
+      "file": "poses/M10_sprint_forward.png",
+      "bounds": {
+        "x": 124,
+        "y": 92,
+        "width": 378,
+        "height": 469
+      }
+    },
+    {
+      "id": "M11",
+      "group": "출발과 완주",
+      "name": "바통 건네기",
+      "file": "poses/M11_baton_pass.png",
+      "bounds": {
+        "x": 96,
+        "y": 142,
+        "width": 435,
+        "height": 420
+      }
+    },
+    {
+      "id": "M12",
+      "group": "출발과 완주",
+      "name": "결승선 통과",
+      "file": "poses/M12_break_tape.png",
+      "bounds": {
+        "x": 75,
+        "y": 117,
+        "width": 478,
+        "height": 444
+      }
+    },
+    {
+      "id": "M13",
+      "group": "주행 기술",
+      "name": "코너 돌기",
+      "file": "poses/M13_sharp_turn.png",
+      "bounds": {
+        "x": 94,
+        "y": 142,
+        "width": 439,
+        "height": 419
+      }
+    },
+    {
+      "id": "M14",
+      "group": "주행 기술",
+      "name": "급정지",
+      "file": "poses/M14_brake.png",
+      "bounds": {
+        "x": 116,
+        "y": 102,
+        "width": 394,
+        "height": 460
+      }
+    },
+    {
+      "id": "M15",
+      "group": "주행 기술",
+      "name": "사이드 스텝",
+      "file": "poses/M15_side_step.png",
+      "bounds": {
+        "x": 68,
+        "y": 159,
+        "width": 489,
+        "height": 403
+      }
+    },
+    {
+      "id": "M16",
+      "group": "주행 기술",
+      "name": "하이 니",
+      "file": "poses/M16_high_knee.png",
+      "bounds": {
+        "x": 147,
+        "y": 91,
+        "width": 332,
+        "height": 470
+      }
+    },
+    {
+      "id": "M17",
+      "group": "주행 기술",
+      "name": "허들 넘기",
+      "file": "poses/M17_hurdle.png",
+      "bounds": {
+        "x": 93,
+        "y": 94,
+        "width": 440,
+        "height": 468
+      }
+    },
+    {
+      "id": "M18",
+      "group": "주행 기술",
+      "name": "앞으로 휘청",
+      "file": "poses/M18_stumble.png",
+      "bounds": {
+        "x": 70,
+        "y": 160,
+        "width": 486,
+        "height": 401
+      }
+    },
+    {
+      "id": "M19",
+      "group": "점프와 착지",
+      "name": "도약 준비",
+      "file": "poses/M19_jump_prep.png",
+      "bounds": {
+        "x": 100,
+        "y": 197,
+        "width": 427,
+        "height": 364
+      }
+    },
+    {
+      "id": "M20",
+      "group": "점프와 착지",
+      "name": "수직 점프",
+      "file": "poses/M20_vertical_jump.png",
+      "bounds": {
+        "x": 152,
+        "y": 94,
+        "width": 323,
+        "height": 467
+      }
+    },
+    {
+      "id": "M21",
+      "group": "점프와 착지",
+      "name": "팔다리 활짝",
+      "file": "poses/M21_star_jump.png",
+      "bounds": {
+        "x": 82,
+        "y": 188,
+        "width": 462,
+        "height": 374
+      }
+    },
+    {
+      "id": "M22",
+      "group": "점프와 착지",
+      "name": "무릎 접어 점프",
+      "file": "poses/M22_tuck_jump.png",
+      "bounds": {
+        "x": 186,
+        "y": 105,
+        "width": 255,
+        "height": 456
+      }
+    },
+    {
+      "id": "M23",
+      "group": "점프와 착지",
+      "name": "멀리뛰기",
+      "file": "poses/M23_long_jump.png",
+      "bounds": {
+        "x": 99,
+        "y": 178,
+        "width": 428,
+        "height": 383
+      }
+    },
+    {
+      "id": "M24",
+      "group": "점프와 착지",
+      "name": "한 손 짚고 착지",
+      "file": "poses/M24_hero_landing.png",
+      "bounds": {
+        "x": 69,
+        "y": 147,
+        "width": 487,
+        "height": 414
+      }
+    },
+    {
+      "id": "M25",
+      "group": "화면 안내",
+      "name": "왼쪽 가리키기",
+      "file": "poses/M25_point_left.png",
+      "bounds": {
+        "x": 100,
+        "y": 117,
+        "width": 427,
+        "height": 445
+      }
+    },
+    {
+      "id": "M26",
+      "group": "화면 안내",
+      "name": "오른쪽 소개",
+      "file": "poses/M26_present_right.png",
+      "bounds": {
+        "x": 125,
+        "y": 94,
+        "width": 377,
+        "height": 467
+      }
+    },
+    {
+      "id": "M27",
+      "group": "화면 안내",
+      "name": "양손으로 받치기",
+      "file": "poses/M27_hold_up.png",
+      "bounds": {
+        "x": 110,
+        "y": 158,
+        "width": 408,
+        "height": 403
+      }
+    },
+    {
+      "id": "M28",
+      "group": "화면 안내",
+      "name": "두 팔로 X",
+      "file": "poses/M28_arms_x.png",
+      "bounds": {
+        "x": 191,
+        "y": 93,
+        "width": 245,
+        "height": 468
+      }
+    },
+    {
+      "id": "M29",
+      "group": "화면 안내",
+      "name": "잠깐 멈춰요",
+      "file": "poses/M29_stop_palm.png",
+      "bounds": {
+        "x": 110,
+        "y": 96,
+        "width": 407,
+        "height": 465
+      }
+    },
+    {
+      "id": "M30",
+      "group": "화면 안내",
+      "name": "두 팔로 O",
+      "file": "poses/M30_arms_o.png",
+      "bounds": {
+        "x": 134,
+        "y": 84,
+        "width": 360,
+        "height": 477
+      }
+    },
+    {
+      "id": "M31",
+      "group": "비밀과 추리",
+      "name": "곰곰이 생각",
+      "file": "poses/M31_thinking.png",
+      "bounds": {
+        "x": 196,
+        "y": 82,
+        "width": 235,
+        "height": 480
+      }
+    },
+    {
+      "id": "M32",
+      "group": "비밀과 추리",
+      "name": "머리 긁적이기",
+      "file": "poses/M32_puzzled.png",
+      "bounds": {
+        "x": 154,
+        "y": 83,
+        "width": 319,
+        "height": 478
+      }
+    },
+    {
+      "id": "M33",
+      "group": "비밀과 추리",
+      "name": "어깨 으쓱",
+      "file": "poses/M33_shrug.png",
+      "bounds": {
+        "x": 93,
+        "y": 92,
+        "width": 439,
+        "height": 469
+      }
+    },
+    {
+      "id": "M34",
+      "group": "비밀과 추리",
+      "name": "쉿, 살금살금",
+      "file": "poses/M34_shhh.png",
+      "bounds": {
+        "x": 146,
+        "y": 102,
+        "width": 336,
+        "height": 460
+      }
+    },
+    {
+      "id": "M35",
+      "group": "비밀과 추리",
+      "name": "깜짝 놀라기",
+      "file": "poses/M35_surprise.png",
+      "bounds": {
+        "x": 100,
+        "y": 81,
+        "width": 426,
+        "height": 480
+      }
+    },
+    {
+      "id": "M36",
+      "group": "비밀과 추리",
+      "name": "돋보기로 찾기",
+      "file": "poses/M36_inspect.png",
+      "bounds": {
+        "x": 71,
+        "y": 121,
+        "width": 484,
+        "height": 440
+      }
+    },
+    {
+      "id": "M37",
+      "group": "인증과 응원",
+      "name": "셀카 찍기",
+      "file": "poses/M37_selfie.png",
+      "bounds": {
+        "x": 119,
+        "y": 90,
+        "width": 389,
+        "height": 472
+      }
+    },
+    {
+      "id": "M38",
+      "group": "인증과 응원",
+      "name": "카메라로 촬영",
+      "file": "poses/M38_camera.png",
+      "bounds": {
+        "x": 120,
+        "y": 105,
+        "width": 387,
+        "height": 456
+      }
+    },
+    {
+      "id": "M39",
+      "group": "인증과 응원",
+      "name": "엄지 척",
+      "file": "poses/M39_thumbs_up.png",
+      "bounds": {
+        "x": 111,
+        "y": 90,
+        "width": 403,
+        "height": 471
+      }
+    },
+    {
+      "id": "M40",
+      "group": "인증과 응원",
+      "name": "손하트",
+      "file": "poses/M40_hand_heart.png",
+      "bounds": {
+        "x": 172,
+        "y": 89,
+        "width": 282,
+        "height": 473
+      }
+    },
+    {
+      "id": "M41",
+      "group": "인증과 응원",
+      "name": "확성기 응원",
+      "file": "poses/M41_megaphone.png",
+      "bounds": {
+        "x": 88,
+        "y": 103,
+        "width": 451,
+        "height": 458
+      }
+    },
+    {
+      "id": "M42",
+      "group": "인증과 응원",
+      "name": "손 흔들기",
+      "file": "poses/M42_wave.png",
+      "bounds": {
+        "x": 91,
+        "y": 94,
+        "width": 444,
+        "height": 468
+      }
+    },
+    {
+      "id": "M43",
+      "group": "단서 공개",
+      "name": "빈 카드 보이기",
+      "file": "poses/M43_show_card.png",
+      "bounds": {
+        "x": 116,
+        "y": 115,
+        "width": 394,
+        "height": 446
+      }
+    },
+    {
+      "id": "M44",
+      "group": "단서 공개",
+      "name": "기록하기",
+      "file": "poses/M44_take_notes.png",
+      "bounds": {
+        "x": 145,
+        "y": 107,
+        "width": 337,
+        "height": 455
+      }
+    },
+    {
+      "id": "M45",
+      "group": "단서 공개",
+      "name": "깃발 꽂기",
+      "file": "poses/M45_flag.png",
+      "bounds": {
+        "x": 101,
+        "y": 131,
+        "width": 425,
+        "height": 431
+      }
+    },
+    {
+      "id": "M46",
+      "group": "단서 공개",
+      "name": "지도 펼치기",
+      "file": "poses/M46_read_map.png",
+      "bounds": {
+        "x": 148,
+        "y": 91,
+        "width": 331,
+        "height": 470
+      }
+    },
+    {
+      "id": "M47",
+      "group": "단서 공개",
+      "name": "비밀 편지 배달",
+      "file": "poses/M47_secret_mail.png",
+      "bounds": {
+        "x": 102,
+        "y": 99,
+        "width": 423,
+        "height": 462
+      }
+    },
+    {
+      "id": "M48",
+      "group": "단서 공개",
+      "name": "열쇠 공개",
+      "file": "poses/M48_show_key.png",
+      "bounds": {
+        "x": 103,
+        "y": 99,
+        "width": 422,
+        "height": 462
+      }
+    },
+    {
+      "id": "M49",
+      "group": "회복과 휴식",
+      "name": "숨 고르기",
+      "file": "poses/M49_catch_breath.png",
+      "bounds": {
+        "x": 132,
+        "y": 106,
+        "width": 363,
+        "height": 455
+      }
+    },
+    {
+      "id": "M50",
+      "group": "회복과 휴식",
+      "name": "주저앉기",
+      "file": "poses/M50_sit_down.png",
+      "bounds": {
+        "x": 89,
+        "y": 141,
+        "width": 449,
+        "height": 421
+      }
+    },
+    {
+      "id": "M51",
+      "group": "회복과 휴식",
+      "name": "엎드려 쿨쿨",
+      "file": "poses/M51_sleep.png",
+      "bounds": {
+        "x": 63,
+        "y": 322,
+        "width": 500,
+        "height": 239
+      }
+    },
+    {
+      "id": "M52",
+      "group": "회복과 휴식",
+      "name": "물 마시기",
+      "file": "poses/M52_drink.png",
+      "bounds": {
+        "x": 150,
+        "y": 87,
+        "width": 327,
+        "height": 474
+      }
+    },
+    {
+      "id": "M53",
+      "group": "회복과 휴식",
+      "name": "땀 닦기",
+      "file": "poses/M53_wipe_sweat.png",
+      "bounds": {
+        "x": 154,
+        "y": 84,
+        "width": 318,
+        "height": 477
+      }
+    },
+    {
+      "id": "M54",
+      "group": "회복과 휴식",
+      "name": "앉아서 기지개",
+      "file": "poses/M54_seated_stretch.png",
+      "bounds": {
+        "x": 124,
+        "y": 82,
+        "width": 378,
+        "height": 480
+      }
+    },
+    {
+      "id": "M55",
+      "group": "시상과 인사",
+      "name": "주먹 불끈",
+      "file": "poses/M55_victory_fist.png",
+      "bounds": {
+        "x": 166,
+        "y": 107,
+        "width": 294,
+        "height": 455
+      }
+    },
+    {
+      "id": "M56",
+      "group": "시상과 인사",
+      "name": "박수 치기",
+      "file": "poses/M56_applause.png",
+      "bounds": {
+        "x": 155,
+        "y": 120,
+        "width": 318,
+        "height": 441
+      }
+    },
+    {
+      "id": "M57",
+      "group": "시상과 인사",
+      "name": "트로피 들기",
+      "file": "poses/M57_trophy.png",
+      "bounds": {
+        "x": 134,
+        "y": 82,
+        "width": 357,
+        "height": 480
+      }
+    },
+    {
+      "id": "M58",
+      "group": "시상과 인사",
+      "name": "메달 자랑",
+      "file": "poses/M58_medal.png",
+      "bounds": {
+        "x": 115,
+        "y": 96,
+        "width": 396,
+        "height": 466
+      }
+    },
+    {
+      "id": "M59",
+      "group": "시상과 인사",
+      "name": "상장 들기",
+      "file": "poses/M59_certificate.png",
+      "bounds": {
+        "x": 144,
+        "y": 95,
+        "width": 339,
+        "height": 466
+      }
+    },
+    {
+      "id": "M60",
+      "group": "시상과 인사",
+      "name": "감사 인사",
+      "file": "poses/M60_bow.png",
+      "bounds": {
+        "x": 173,
+        "y": 84,
+        "width": 281,
+        "height": 478
+      }
+    }
+  ]
+}
