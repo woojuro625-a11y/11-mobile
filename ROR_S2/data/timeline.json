@@ -1,0 +1,329 @@
+{
+  "fps": 60,
+  "width": 1920,
+  "height": 1080,
+  "frames": 3456,
+  "duration": 57.6,
+  "audio": "source/Pace_Card_Riff.mp3",
+  "note": "모든 값은 0부터 시작하는 절대 프레임(60fps). end는 다음 장면 시작 직전 프레임. cues를 고치면 해당 동작 타이밍이 함께 바뀝니다.",
+  "scenes": [
+    {
+      "id": "s01",
+      "name": "포스터가 출발선이 된다",
+      "start": 0,
+      "end": 190,
+      "poses": [
+        "00_hero",
+        "06_below"
+      ],
+      "cues": {
+        "trackGrow": 95,
+        "star": 143,
+        "approach": 179,
+        "cover": 191
+      }
+    },
+    {
+      "id": "s02",
+      "name": "포스터 밖으로 첫발",
+      "start": 191,
+      "end": 381,
+      "poses": [
+        "06_below",
+        "00_hero",
+        "09_run_A",
+        "10_run_B",
+        "11_run_C",
+        "12_run_D"
+      ],
+      "cues": {
+        "sole": 191,
+        "hero": 215,
+        "run": 239,
+        "public": 239,
+        "secret": 287,
+        "total": 335,
+        "ticks": [
+          347,
+          350,
+          353,
+          356,
+          359,
+          365,
+          371
+        ],
+        "step": 382
+      }
+    },
+    {
+      "id": "s03",
+      "name": "공개 01 최다 출석왕",
+      "start": 382,
+      "end": 765,
+      "poses": [
+        "09_run_A",
+        "10_run_B",
+        "05_above",
+        "08_point_down"
+      ],
+      "cues": {
+        "title": 382,
+        "body": 398,
+        "basis": 414,
+        "runIn": 396,
+        "arrive": 466,
+        "am": 478,
+        "point": 526,
+        "pm": 574,
+        "max": 670,
+        "toStartLine": 730
+      }
+    },
+    {
+      "id": "s04",
+      "name": "공개 02 최다 호스트왕",
+      "start": 766,
+      "end": 1052,
+      "poses": [
+        "03_left",
+        "04_right",
+        "10_run_B",
+        "11_run_C"
+      ],
+      "cues": {
+        "title": 766,
+        "body": 778,
+        "rule": 790,
+        "hostBib": 862,
+        "crewBib": 958,
+        "cross": 990,
+        "count": 1016,
+        "frame": 1024
+      }
+    },
+    {
+      "id": "s05",
+      "name": "공개 03 인증샷 모집",
+      "start": 1053,
+      "end": 1245,
+      "poses": [
+        "01_front",
+        "07_point_up"
+      ],
+      "cues": {
+        "title": 1053,
+        "examples": 1102,
+        "talk": 1150,
+        "freeze": 1150
+      }
+    },
+    {
+      "id": "s06",
+      "name": "공개 03 투표로 선정",
+      "start": 1246,
+      "end": 1437,
+      "poses": [
+        "07_point_up",
+        "08_point_down"
+      ],
+      "cues": {
+        "split": 1246,
+        "vote": 1342,
+        "toCertificate": 1400
+      }
+    },
+    {
+      "id": "s07",
+      "name": "여덟 부문의 상품",
+      "start": 1438,
+      "end": 1725,
+      "poses": [
+        "07_point_up",
+        "01_front"
+      ],
+      "cues": {
+        "certificate": 1438,
+        "gifticon": 1534,
+        "ribbon": 1630,
+        "secretMarks": 1666,
+        "toSlots": 1694
+      }
+    },
+    {
+      "id": "s08",
+      "name": "다섯 개의 빈자리",
+      "start": 1726,
+      "end": 1917,
+      "poses": [
+        "05_above",
+        "04_right",
+        "02_back"
+      ],
+      "cues": {
+        "stop": 1726,
+        "side": 1790,
+        "turn": 1822,
+        "descend": 1868
+      }
+    },
+    {
+      "id": "s09",
+      "name": "조건은 잠그고 힌트 날짜만",
+      "start": 1918,
+      "end": 2300,
+      "poses": [
+        "02_back",
+        "07_point_up",
+        "08_point_down",
+        "06_below"
+      ],
+      "cues": {
+        "lock": 1918,
+        "raise": 1966,
+        "hint1": 2014,
+        "hint2": 2109,
+        "guess": 2205,
+        "stomp": 2253,
+        "jump": 2277
+      }
+    },
+    {
+      "id": "s10",
+      "name": "시크릿 01",
+      "start": 2301,
+      "end": 2396,
+      "poses": [
+        "09_run_A",
+        "10_run_B",
+        "11_run_C",
+        "12_run_D"
+      ],
+      "cues": {}
+    },
+    {
+      "id": "s11",
+      "name": "시크릿 02",
+      "start": 2397,
+      "end": 2492,
+      "poses": [
+        "10_run_B",
+        "11_run_C",
+        "12_run_D",
+        "09_run_A"
+      ],
+      "cues": {}
+    },
+    {
+      "id": "s12",
+      "name": "시크릿 03",
+      "start": 2493,
+      "end": 2588,
+      "poses": [
+        "11_run_C",
+        "12_run_D",
+        "09_run_A",
+        "10_run_B"
+      ],
+      "cues": {}
+    },
+    {
+      "id": "s13",
+      "name": "시크릿 04",
+      "start": 2589,
+      "end": 2684,
+      "poses": [
+        "12_run_D",
+        "09_run_A",
+        "10_run_B",
+        "11_run_C"
+      ],
+      "cues": {
+        "rise": 2613,
+        "fall": 2637
+      }
+    },
+    {
+      "id": "s14",
+      "name": "시크릿 05",
+      "start": 2685,
+      "end": 2780,
+      "poses": [
+        "09_run_A",
+        "10_run_B",
+        "11_run_C",
+        "01_front"
+      ],
+      "cues": {
+        "stop": 2733,
+        "toList": 2748
+      }
+    },
+    {
+      "id": "s15",
+      "name": "이름 다섯 개를 한눈에",
+      "start": 2781,
+      "end": 2876,
+      "poses": [
+        "02_back"
+      ],
+      "cues": {
+        "lanes": 2829,
+        "clearNames": 2850,
+        "toRanks": 2856
+      }
+    },
+    {
+      "id": "s16",
+      "name": "톡방에서 중간 순위 확인",
+      "start": 2877,
+      "end": 3068,
+      "poses": [
+        "08_point_down",
+        "07_point_up"
+      ],
+      "cues": {
+        "underlines": [
+          2877,
+          2925,
+          2973,
+          3021
+        ],
+        "raise": 2973,
+        "flip": 3030
+      }
+    },
+    {
+      "id": "s17",
+      "name": "마감과 결과 발표",
+      "start": 3069,
+      "end": 3284,
+      "poses": [
+        "10_run_B",
+        "09_run_A",
+        "07_point_up",
+        "00_hero"
+      ],
+      "cues": {
+        "split": 3069,
+        "runIn": 3094,
+        "point": 3166,
+        "heroPose": 3261,
+        "toPoster": 3285
+      }
+    },
+    {
+      "id": "s18",
+      "name": "처음 포스터로 돌아온다",
+      "start": 3285,
+      "end": 3455,
+      "poses": [],
+      "cues": {
+        "poster": 3285,
+        "title": 3297,
+        "period": 3309,
+        "room": 3321,
+        "still": 3357
+      }
+    }
+  ]
+}

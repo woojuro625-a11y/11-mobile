@@ -1,0 +1,14 @@
+{
+  "name": "ror-s2-secret-awards",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render/render.mjs",
+    "stills": "node render/render.mjs --stills",
+    "preview": "node render/serve.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ROR 시크릿 어워즈 S2 — 미리보기</title>
+<style>
+  html, body { margin: 0; background: #0b0a10; color: #FFF6E4; font: 14px/1.4 system-ui, sans-serif; }
+  #wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; }
+  canvas { width: min(96vw, calc((100vh - 120px) * 16 / 9)); aspect-ratio: 16 / 9; background: #100E18; }
+  #bar { display: flex; align-items: center; gap: 12px; width: min(96vw, calc((100vh - 120px) * 16 / 9)); }
+  #bar input[type=range] { flex: 1; }
+  button { background: #BBA6FF; color: #100E18; border: 0; border-radius: 6px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+  #info { min-width: 300px; font-variant-numeric: tabular-nums; }
+  #msg { opacity: .7 }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="bar">
+    <button id="play">재생</button>
+    <input id="scrub" type="range" min="0" max="3455" value="0">
+    <span id="info">F0</span>
+  </div>
+  <div id="msg">불러오는 중… (← → 1프레임, Shift+← → 1초, Space 재생) · 이 파일은 <code>npm run preview</code> 로 연 주소에서 열어야 합니다.</div>
+</div>
+<script type="module">
+import { setup, renderFrame } from './src/scenes.js';
+
+const FONTS = [
+  ['fonts/BlackHanSans-Regular.ttf', 'BlackHanSans'],
+  ['fonts/Pretendard-ExtraBold.otf', 'PretendardXB'],
+  ['fonts/Pretendard-Bold.otf', 'PretendardB'],
+  ['fonts/Pretendard-Black.otf', 'PretendardBlack'],
+  ['fonts/BarlowCondensed-ExtraBoldItalic.ttf', 'BarlowXBI'],
+  ['fonts/BarlowCondensed-ExtraBold.ttf', 'BarlowXB'],
+];
+const json = p => fetch(p).then(r => r.json());
+const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
+
+const [timeline, text, anchors, cardsMeta] = await Promise.all(['data/timeline.json', 'data/text.json', 'data/anchors.json', 'data/cards.json'].map(json));
+await Promise.all(FONTS.map(async ([url, fam]) => { const ff = new FontFace(fam, `url(${url})`); await ff.load(); document.fonts.add(ff); }));
+const poster = await img('source/poster.png');
+const poses = {};
+await Promise.all(Object.keys(anchors.poses).map(async n => { poses[n] = await img(`poses/${n}.png`); }));
+const cards = {};
+await Promise.all(cardsMeta.cards.map(async c => { try { cards[c.file] = await img(`cards/${c.file}_blind.png`); } catch { /* 카드 없음 */ } }));
+
+const env = {
+  size: { W: timeline.width, H: timeline.height }, timeline, text, anchors, cardsMeta, poster, poses, cards,
+  createCanvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
+};
+setup(env);
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const scrub = document.getElementById('scrub'), info = document.getElementById('info'), btn = document.getElementById('play');
+const N = timeline.frames, fps = timeline.fps;
+scrub.max = N - 1;
+const audio = new Audio(timeline.audio);
+let f = 0, playing = false;
+
+function sceneOf(fr) { return timeline.scenes.find(s => fr >= s.start && fr <= s.end); }
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  renderFrame(ctx, f);
+  const s = sceneOf(f);
+  scrub.value = f;
+  info.textContent = `F${f}  ${(f / fps).toFixed(3)}s  ${s ? s.id + ' ' + s.name : ''}`;
+}
+function seek(fr) { f = Math.max(0, Math.min(N - 1, fr | 0)); audio.currentTime = f / fps; draw(); }
+function loop() {
+  if (!playing) return;
+  const nf = Math.floor(audio.currentTime * fps);
+  if (nf >= N - 1 || audio.ended) { f = N - 1; draw(); stop(); return; }
+  if (nf !== f) { f = nf; draw(); }
+  requestAnimationFrame(loop);
+}
+function start() { if (f >= N - 1) seek(0); playing = true; btn.textContent = '정지'; audio.currentTime = f / fps; audio.play(); requestAnimationFrame(loop); }
+function stop() { playing = false; btn.textContent = '재생'; audio.pause(); }
+btn.onclick = () => (playing ? stop() : start());
+scrub.oninput = () => { stop(); seek(+scrub.value); };
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); playing ? stop() : start(); }
+  if (e.code === 'ArrowRight') { stop(); seek(f + (e.shiftKey ? fps : 1)); }
+  if (e.code === 'ArrowLeft') { stop(); seek(f - (e.shiftKey ? fps : 1)); }
+});
+const q = new URLSearchParams(location.search).get('f');
+seek(q ? +q : 0);
+document.getElementById('msg').textContent = '← → 1프레임 · Shift+← → 1초 · Space 재생 · 주소 끝에 ?f=1918 처럼 프레임 지정';
+</script>
+</body>
+</html>
