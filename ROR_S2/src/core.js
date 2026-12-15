@@ -44,6 +44,21 @@ export const both = (f, inF, outF, dIn = 10, dOut = 10) => {
   const i = enter(f, inF, dIn), o = outF == null ? { a: 1, dy: 0 } : leave(f, outF, dOut);
   return { a: i.a * o.a, dy: i.dy + o.dy };
 };
+// ---------- 박자(150BPM, 박=24프레임) ----------
+// clock.f: 지금 그리는 프레임(renderFrame이 매 프레임 넣음), clock.beat: timeline.beat
+export const clock = { f: 0, beat: { period: 24, first: 22, bar: 96, barFirst: 94 } };
+/** 박 정보: k=박 번호, ph=직전 박부터 0→1, bar=마디 번호, bph=마디 안 0→1 */
+export function beatAt(f) {
+  const B = clock.beat, t = (f - B.first) / B.period, u = (f - B.barFirst) / B.bar;
+  return { k: Math.floor(t), ph: t - Math.floor(t), bar: Math.floor(u), bph: u - Math.floor(u) };
+}
+/** 박에 맞춰 살짝 통통 튀기(박에 착지). amp: 높이(px) */
+export function bob(f, amp = 9) { const { ph } = beatAt(f); const s = Math.sin(Math.PI * ph); return -amp * s * s; }
+/** land 프레임에 착지하는 한 번의 점프(dur 프레임 동안 공중) */
+export function hopDy(f, land, dur = 18, h = 70) { const t = (f - (land - dur)) / dur; return t > 0 && t < 1 ? -h * Math.sin(Math.PI * t) : 0; }
+/** 박 직후 0→1로 짧게 튀는 값(반짝임, 펄스) */
+export function beatPulse(f, decay = 5) { return Math.exp(-beatAt(f).ph * decay); }
+
 // 처음 dur 동안은 0, 이후 선형 증가하는 값(카메라 따라가기용 부드러운 출발)
 export const softLinear = (f, f0, T) => (f <= f0 ? 0 : f < f0 + T ? ((f - f0) ** 2) / (2 * T) : f - f0 - T / 2);
 
@@ -138,8 +153,10 @@ export function pill(ctx, str, x, cy, o) {
 let halftoneCache = {};
 export function halftone(env, ctx, color, alpha = 1, corner = 'tr') {
   const key = color + corner;
+  const cw = 820, ch = 560;
   if (!halftoneCache[key]) {
-    const cw = 820, ch = 560, cv = env.createCanvas(cw, ch), g = cv.getContext('2d');
+    const k = env.scale || 1, cv = env.createCanvas(cw * k, ch * k), g = cv.getContext('2d');
+    g.scale(k, k);
     g.fillStyle = color;
     const step = 18;
     for (let y = 0; y < ch; y += step) for (let x = 0; x < cw; x += step) {
@@ -154,7 +171,7 @@ export function halftone(env, ctx, color, alpha = 1, corner = 'tr') {
   }
   const cv = halftoneCache[key];
   ctx.save(); ctx.globalAlpha *= alpha;
-  ctx.drawImage(cv, corner === 'tr' ? W - cv.width : 0, 0);
+  ctx.drawImage(cv, corner === 'tr' ? W - cw : 0, 0, cw, ch);
   ctx.restore();
 }
 export function bgInk(env, ctx) {
@@ -183,9 +200,11 @@ export function header(env, ctx, label, theme, alpha = 1, labelAlpha = 1) {
   text(ctx, label, W - M, 114, { fam: FONT.bodyB, size: 38, color: col, align: 'right' });
   // 체크무늬 표시
   const ix = W - M - lw - 30 - 96;
-  ctx.fillStyle = theme === 'light' ? C.ink : C.lime;
+  const bt = beatAt(clock.f), on = ((bt.k % 3) + 3) % 3, pz = beatPulse(clock.f, 6), ga = ctx.globalAlpha;
   for (let i = 0; i < 3; i++) {
     const bx = ix + i * 32, by = 92;
+    ctx.fillStyle = theme === 'light' ? C.ink : C.lime;
+    ctx.globalAlpha = ga * (i === on ? 1 : 0.45 + 0.25 * (1 - pz));
     ctx.beginPath(); ctx.moveTo(bx + 8, by); ctx.lineTo(bx + 26, by); ctx.lineTo(bx + 18, by + 10); ctx.lineTo(bx, by + 10); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(bx + 4 + 10, by + 12); ctx.lineTo(bx + 14 + 10, by + 12); ctx.lineTo(bx + 6 + 10, by + 22); ctx.lineTo(bx - 4 + 10, by + 22); ctx.closePath(); ctx.fill();
   }

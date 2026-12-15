@@ -1,28 +1,167 @@
 {
-  "_note": "화면에 들어가는 모든 문구. 줄바꿈이 필요한 곳은 배열로 나눠 두었습니다. 힌트 날짜는 hintDates에서만 고치면 됩니다.",
-  "header": { "brand": "ROR / SECRET AWARDS", "season": "S2" },
-  "hintDates": ["5월 8일", "20일"],
-  "s02": { "label": "5월의 ROR", "public": "공개 3개", "secret": " + 시크릿 5개", "totalA": "총 ", "totalNum": "8", "totalB": "개 부문", "period": "5월 1일–30일" },
-  "s03": { "label": "공개 01", "title": "최다 출석왕", "body": "정기런·러닝벙에 가장 많이 나온 사람", "basis": "실제 참가 명단 기준",
-           "am": "오전 1회", "plus": "+", "pm": "오후 1회", "eq": "=", "max": "하루 최대 2회", "cellAm": "오전", "cellPm": "오후", "stamp": "출석" },
-  "s04": { "label": "공개 02", "title": "최다 호스트왕", "body": "러닝 일정을 가장 많이 열고 함께 뛴 사람", "rule": "호스트 외 1명 이상 실제 참여",
-           "hostTag": "HOST", "host": "나", "crewTag": "CREW", "crew": "+1명", "count": "1회", "start": "START" },
-  "s05": { "label": "공개 03", "title": "베스트 포토 인증 상", "body": "러닝 인증샷·단체 사진·코스 사진·후기", "cta": "크루원 톡방에 올려 주세요" },
-  "s06": { "label": "공개 03", "kicker": "베스트 포토 인증 상", "title": "후보 최대 4개", "body": "운영진이 선정해요", "vote": "크루원 투표로 수상자 결정" },
-  "s07": { "label": "시상 안내", "pill": "총 8개 부문", "title": "부문별 1명", "prizeA": "상장 1장", "plus": " + ", "prizeB": "5,000원 기프티콘 1개",
-           "certHead": "ROR SECRET AWARDS S2", "cert": "상장", "gift": "5,000원", "giftLabel": "기프티콘", "giftTag": "GIFT" },
-  "s08": { "label": "시크릿 어워즈", "title": "남은 다섯 개는?", "sub": "시크릿 어워즈" },
-  "s09": { "label": "힌트 일정", "title": "달성 조건은 비밀!", "guess": "상 이름만 보고 맞혀 보세요", "hintLabel": "힌트 공개" },
+  "_note": "화면에 들어가는 모든 문구. 줄바꿈이 필요한 곳은 배열로 나눠 두었습니다.",
+  "header": {
+    "brand": "ROR / SECRET AWARDS",
+    "season": "S2"
+  },
+  "s02": {
+    "label": "5월의 ROR",
+    "public": "공개 3개",
+    "secret": " + 시크릿 5개",
+    "totalA": "총 ",
+    "totalNum": "8",
+    "totalB": "개 부문",
+    "period": "5월 1일–30일"
+  },
+  "s03": {
+    "label": "공개 01",
+    "title": "최다 출석왕",
+    "body": "정기런·러닝벙에 가장 많이 나온 사람",
+    "basis": "실제 참가 명단 기준",
+    "am": "오전 1회",
+    "plus": "+",
+    "pm": "오후 1회",
+    "eq": "=",
+    "max": "하루 최대 2회",
+    "cellAm": "오전",
+    "cellPm": "오후",
+    "stamp": "출석"
+  },
+  "s04": {
+    "label": "공개 02",
+    "title": "최다 호스트왕",
+    "body": "러닝 일정을 가장 많이 열고 함께 뛴 사람",
+    "rule": "호스트 외 1명 이상 실제 참여",
+    "hostTag": "HOST",
+    "host": "나",
+    "crewTag": "CREW",
+    "crew": "+1명",
+    "count": "1회",
+    "start": "START"
+  },
+  "s05": {
+    "label": "공개 03",
+    "title": "베스트 포토 인증 상",
+    "body": "러닝 인증샷·단체 사진·코스 사진·후기",
+    "cta": "크루원 톡방에 올려 주세요"
+  },
+  "s06": {
+    "label": "공개 03",
+    "kicker": "베스트 포토 인증 상",
+    "title": "후보 최대 4개",
+    "body": "운영진이 선정해요",
+    "vote": "크루원 투표로 수상자 결정"
+  },
+  "s07": {
+    "label": "시상 안내",
+    "pill": "총 8개 부문",
+    "title": "부문별 1명",
+    "prizeA": "상장 1장",
+    "plus": " + ",
+    "prizeB": "5,000원 기프티콘 1개",
+    "certHead": "ROR SECRET AWARDS S2",
+    "cert": "상장",
+    "gift": "5,000원",
+    "giftLabel": "기프티콘",
+    "giftTag": "GIFT"
+  },
+  "s08": {
+    "label": "시크릿 어워즈",
+    "title": "남은 다섯 개는?",
+    "sub": "시크릿 어워즈"
+  },
+  "s09": {
+    "label": "달성 조건",
+    "question": "달성 조건은",
+    "qmark": "?!",
+    "shh": "쉿!",
+    "secret": "비밀!",
+    "guess": "상 이름만 보고 맞혀 보세요"
+  },
   "secrets": [
-    { "label": "시크릿 01", "lines": ["ROR 그 자체상"], "colors": ["cream"], "list": "ROR 그 자체상" },
-    { "label": "시크릿 02", "lines": ["오월의 주인공상"], "colors": ["lime"], "list": "오월의 주인공상" },
-    { "label": "시크릿 03", "lines": ["1등만 기억하는", "더러운 세상"], "colors": ["cream", "lime"], "list": "1등만 기억하는 더러운 세상" },
-    { "label": "시크릿 04", "lines": ["지구력 끝판왕상"], "colors": ["lime"], "list": "지구력 끝판왕상" },
-    { "label": "시크릿 05", "lines": ["시크릿 출석왕"], "colors": ["cream"], "list": "시크릿 출석왕" }
+    {
+      "label": "시크릿 01",
+      "lines": [
+        "ROR 그 자체상"
+      ],
+      "colors": [
+        "cream"
+      ],
+      "list": "ROR 그 자체상"
+    },
+    {
+      "label": "시크릿 02",
+      "lines": [
+        "오월의 주인공상"
+      ],
+      "colors": [
+        "lime"
+      ],
+      "list": "오월의 주인공상"
+    },
+    {
+      "label": "시크릿 03",
+      "lines": [
+        "1등만 기억하는",
+        "더러운 세상"
+      ],
+      "colors": [
+        "cream",
+        "lime"
+      ],
+      "list": "1등만 기억하는 더러운 세상"
+    },
+    {
+      "label": "시크릿 04",
+      "lines": [
+        "지구력 끝판왕상"
+      ],
+      "colors": [
+        "lime"
+      ],
+      "list": "지구력 끝판왕상"
+    },
+    {
+      "label": "시크릿 05",
+      "lines": [
+        "시크릿 출석왕"
+      ],
+      "colors": [
+        "cream"
+      ],
+      "list": "시크릿 출석왕"
+    }
   ],
-  "s15": { "label": "시크릿 모아보기" },
-  "s16": { "label": "중간 순위", "title": "부문별 누적 1~3위", "dates": ["5월 9일", "16일", "23일", "30일"], "sep": " · ",
-           "provisional": "잠정", "note": "크루원 톡방 공개", "notePill": "30일은 잠정 순위", "ranks": ["1위", "2위", "3위"] },
-  "s17": { "label": "5월의 ROR", "closeNum": "30", "close": "5월 30일 집계 마감", "announceNum": "31", "announce": "5월 31일 정답과 수상자 발표" },
-  "s18": { "title": "5월, 같이 뛸까요?", "period": "5. 1 – 5. 30", "room": "ROR 크루원 톡방" }
+  "s15": {
+    "label": "시크릿 모아보기"
+  },
+  "s16": {
+    "label": "매주 일요일",
+    "title": "매주 일요일 저녁",
+    "body": "달성 현황과 함께 힌트 제공",
+    "tileHead": "SUN",
+    "days": [
+      "9",
+      "16",
+      "23",
+      "30"
+    ],
+    "ranks": [
+      "1위",
+      "2위",
+      "3위"
+    ]
+  },
+  "s17": {
+    "label": "5월의 ROR",
+    "closeNum": "30",
+    "close": "5월 30일 집계 마감",
+    "announceNum": "31",
+    "announce": "5월 31일 정답과 수상자 발표"
+  },
+  "s18": {
+    "title": "5월, 같이 뛸까요?",
+    "period": "5. 1 – 5. 30",
+    "room": "ROR 크루원 톡방"
+  }
 }

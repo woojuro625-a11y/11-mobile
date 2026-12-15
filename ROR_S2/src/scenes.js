@@ -5,6 +5,7 @@ import {
   W, H, C, FONT, SKEW, M, clamp, lerp, inv, mod, E, ramp, enter, leave, both, softLinear,
   measure, fitSize, text, runs, pill, bgInk, bgLav, header, star, speedLines,
   trackTop, trackBand, trackTicks, pose, poseSize, runState, drawRun, corners, roundRect, strokePartial,
+  clock, beatAt, bob, hopDy, beatPulse,
 } from './core.js';
 
 let env, T, X, A;   // env, 텍스트, 장면 큐, 기준점
@@ -20,7 +21,7 @@ function cardImage(file) {
   const img = env.cards && env.cards[file];
   if (!img) return (cardCache[file] = null);
   // 한 번만 고품질로 줄여 두고 매 프레임에는 작은 그림을 씀
-  const h = 800, w = Math.round(h * img.width / img.height);
+  const h = Math.min(img.height, Math.round(620 * (env.scale || 1))), w = Math.round(h * img.width / img.height);
   const cv = env.createCanvas(w, h), g = cv.getContext('2d');
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   g.drawImage(img, 0, 0, w, h);
@@ -49,82 +50,86 @@ function drawCard(ctx, file, cx, cy, h, rot = 0, sx = 1, alpha = 1) {
 }
 
 // =====================================================================
-// 01 포스터가 출발선이 된다  (F0~190)
+// 공통: 서 있는 주인공 움직임, 반짝임, 속도선, 꽃가루
 // =====================================================================
-function posterRect01() {
-  const h = H, w = h * env.poster.width / env.poster.height;
-  return { x: (W - w) / 2, y: 0, w, h };
+// 서 있는 주인공: 박마다 살짝 튀고(박에 착지), hops 프레임에는 한 박 동안 크게 뛰어 착지
+function standDy(f, hops = [], amp = 8, h = 60) {
+  for (const L of hops) { const d = hopDy(f, L, 24, h); if (d) return d; }
+  return bob(f, amp);
 }
-function sideTracks(ctx, R, g) {
-  if (g <= 0) return;
-  const P = A.poster, K = 520;
-  const drawSide = (side, len) => {
-    const s = side === 'L' ? P.trackLeft : P.trackRight;
-    const ex = side === 'L' ? R.x : R.x + R.w;
-    const dir = side === 'L' ? -1 : 1;
-    const off = d => s.slope * K * (1 - Math.exp(-d / K));
-    const band = (y0n, y1n, color) => {
-      ctx.beginPath();
-      const step = 12;
-      for (let d = -2; d <= len; d += step) ctx.lineTo(ex + dir * d, R.y + y0n * R.h + off(Math.max(0, d)));
-      ctx.lineTo(ex + dir * len, R.y + y0n * R.h + off(len));
-      ctx.lineTo(ex + dir * len, R.y + y1n * R.h + off(len));
-      for (let d = len; d >= -2; d -= step) ctx.lineTo(ex + dir * d, R.y + y1n * R.h + off(Math.max(0, d)));
-      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
-    };
-    const bottom = side === 'L' ? s.edge[1] : s.bottom;
-    band(s.top, bottom, '#7646F6');
-    for (const l of s.lines) band(l[0], l[1], C.cream);
-    if (side === 'L') band(s.edge[0], s.edge[1], C.cream);
-  };
-  const L = R.x + 60;
-  drawSide('L', L * g);
-  drawSide('R', L * g);
+// 빈 자리에서 박마다 엇갈려 반짝이는 별 list=[[x,y,r,color,offset]]
+function twinkles(ctx, f, list, alpha = 1) {
+  if (alpha <= 0) return;
+  const { k, ph } = beatAt(f);
+  for (const [x, y, r, col, off] of list) {
+    const p = (((k - off) % 3) + 3) % 3 === 0 ? Math.exp(-ph * 3.5) : 0;
+    star(ctx, x, y, r * (0.5 + 0.7 * p), col, alpha * (0.3 + 0.7 * p));
+  }
+}
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// 라임 속도선 묶음이 오른쪽→왼쪽으로 스침(f0부터 dur 프레임)
+function streaks(ctx, f, f0, rows, dur = 22) {
+  const t = inv(f0, f0 + dur, f);
+  if (t <= 0 || t >= 1) return;
+  ctx.save(); ctx.fillStyle = C.lime;
+  rows.forEach(([y, len, th, delay], i) => {
+    const u = clamp((t - delay) / (1 - delay));
+    if (u <= 0 || u >= 1) return;
+    const x = lerp(W + 80, -len - 200, E.inOutS(u));
+    ctx.globalAlpha = Math.sin(Math.PI * u);
+    ctx.beginPath(); ctx.moveTo(x, y + th / 2); ctx.lineTo(x + len, y - len * 0.12 - th / 2); ctx.lineTo(x + len, y - len * 0.12 + th / 2); ctx.lineTo(x, y + th * 1.5); ctx.closePath(); ctx.fill();
+  });
+  ctx.restore();
+}
+// 꽃가루: f0에 (x0,y0)에서 위로 터져 떨어짐
+function confetti(ctx, f, f0, x0, y0, n = 44, life = 96) {
+  const t = f - f0;
+  if (t < 0 || t > life) return;
+  const cols = [C.lime, C.lav, C.cream];
+  for (let i = 0; i < n; i++) {
+    const r1 = hash(i * 3 + 1), r2 = hash(i * 3 + 2), r3 = hash(i * 3 + 3);
+    const ang = -Math.PI / 2 + (r1 - 0.5) * 1.5, sp = 10 + r2 * 9;
+    const x = x0 + Math.cos(ang) * sp * t * 0.55, y = y0 + Math.sin(ang) * sp * t + 0.32 * t * t;
+    if (y > H + 40) continue;
+    ctx.save(); ctx.globalAlpha = 1 - clamp((t - life * 0.65) / (life * 0.35));
+    ctx.translate(x, y); ctx.rotate(r3 * 6 + t * (r1 - 0.5) * 0.4); ctx.scale(1, Math.cos(t * 0.15 + r3 * 6));
+    ctx.fillStyle = cols[i % 3]; ctx.fillRect(-12, -6, 24, 12);
+    ctx.restore();
+  }
+}
+
+// =====================================================================
+// 01 가로 포스터 → 앞발 밑창으로 확대해 들어감  (F0~190)
+// =====================================================================
+function wideRect() {
+  const im = env.posterWide, s = Math.max(W / im.width, H / im.height);
+  const w = im.width * s, h = im.height * s;
+  return { x: (W - w) / 2, y: (H - h) / 2, w, h };
 }
 function s01(ctx, f) {
-  const R = posterRect01();
-  const c = sc('s01').cues;
+  const c = sc('s01').cues, P = A.posterWide, R = wideRect();
   ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
+  const sx = R.x + P.sole[0] * R.w, sy = R.y + P.sole[1] * R.h;   // 앞발 밑창(확대 전 화면 좌표)
+  // 첫 프레임은 포스터 전체 → 아주 천천히 확대 → approach부터 밑창으로 빨려 들어감
+  const slow = 1 + 0.05 * E.inOutS(inv(0, c.star, f)) + 0.07 * E.inQ(inv(c.star, c.approach, f));
+  const t = inv(c.approach, c.cover - 1, f), e = E.inC(t);
+  const z = slow * (1 + (P.soleZoom - 1) * e);
+  const cx = lerp(sx, W / 2, E.inOutC(t)), cy = lerp(sy, H / 2, E.inOutC(t));
   ctx.save();
-  // F179~190 앞 신발 밑창으로 다가가기(포스터 전체를 같은 비율로 확대)
-  if (f >= c.approach) {
-    const t = inv(c.approach, c.cover, f), e = E.inC(t);
-    const z = 1 + 4.4 * e;
-    const p = { x: R.x + A.poster.frontSole[0] * R.w, y: R.y + A.poster.frontSole[1] * R.h };
-    const cx = lerp(p.x, W / 2, E.inOutC(t)), cy = lerp(p.y, H / 2, E.inOutC(t));
-    ctx.translate(cx, cy); ctx.scale(z, z); ctx.translate(-p.x, -p.y);
-  }
-  // 포스터와 양옆 잉크 사이를 부드럽게
-  const PI = '#1B1922';
-  for (const side of [-1, 1]) {
-    const x0 = side < 0 ? R.x - 90 : R.x + R.w, x1 = side < 0 ? R.x : R.x + R.w + 90;
-    const g = ctx.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, side < 0 ? C.ink : PI); g.addColorStop(1, side < 0 ? PI : C.ink);
-    ctx.fillStyle = g; ctx.fillRect(x0, -2000, x1 - x0, 5000);
-  }
-  // 트랙 선이 양옆으로 달림
-  sideTracks(ctx, R, ramp(f, c.trackGrow, 44, E.outC));
-  // 장식: 별과 속도선
-  const dec = ramp(f, c.star, 14);
-  speedLines(ctx, 96, 560, 230, C.lime, ramp(f, c.trackGrow + 20, 16), ramp(f, c.trackGrow + 20, 24));
-  speedLines(ctx, 1586, 300, 190, C.lime, ramp(f, c.trackGrow + 28, 16), ramp(f, c.trackGrow + 28, 24));
-  star(ctx, 392, 352, 36 * E.outBack(dec), C.lime, dec);
-  star(ctx, 1560, 214, 22 * E.outBack(dec), C.lav, dec);
-  star(ctx, 300, 980 - 40, 16 * E.outBack(ramp(f, c.star + 8, 14)), C.lav, ramp(f, c.star + 8, 14));
-  // 원본 포스터(다시 그리지 않고 비율 그대로)
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(env.poster, R.x, R.y, R.w, R.h);
-  // F143 발밑의 별 반짝임(포스터 위에 빛만 얹음)
-  const st = inv(c.star, c.star + 34, f);
-  if (st > 0 && st < 1) {
-    const sx = R.x + A.poster.footStar[0] * R.w, sy = R.y + A.poster.footStar[1] * R.h;
-    const b = Math.sin(Math.PI * Math.pow(st, 0.6));
-    const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, 120);
-    gr.addColorStop(0, `rgba(220,255,41,${0.55 * b})`); gr.addColorStop(1, 'rgba(220,255,41,0)');
-    ctx.fillStyle = gr; ctx.fillRect(sx - 130, sy - 130, 260, 260);
-    star(ctx, sx, sy, 26 + 40 * b, C.lime, 0.9 * b, 0.16);
-    star(ctx, sx, sy, 10 + 16 * b, C.cream, b, 0.2);
-  }
+  ctx.translate(cx, cy); ctx.rotate(P.soleRot * e); ctx.scale(z, z); ctx.translate(-sx, -sy);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(env.posterWide, R.x, R.y, R.w, R.h);
+  // 포스터 속 별이 박에 맞춰 차례로 반짝임(F142부터 반 박 간격)
+  P.stars.forEach(([u, v, r], i) => {
+    const f0 = c.star + i * 12, st = inv(f0, f0 + 30, f);
+    if (st <= 0 || st >= 1) return;
+    const x = R.x + u * R.w, y = R.y + v * R.h, b = Math.sin(Math.PI * Math.pow(st, 0.6));
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
+    gr.addColorStop(0, `rgba(220,255,41,${0.5 * b})`); gr.addColorStop(1, 'rgba(220,255,41,0)');
+    ctx.fillStyle = gr; ctx.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
+    star(ctx, x, y, r * (1 + 1.4 * b), C.lime, 0.9 * b, 0.16);
+    star(ctx, x, y, r * 0.5 * (1 + b), C.cream, b, 0.2);
+  });
   ctx.restore();
 }
 
@@ -267,10 +272,10 @@ function s03char(ctx, f) {
     const xRef = S03.x + (P['10_run_B'].foot - P['10_run_B'].dot[0]) * S03.S;
     const st = runState(env, f, stop, xRef, S03.S, S03.stride);
     drawRun(env, ctx, st, 0, gy, S03.S);
-  } else if (f < c.point) {
-    pose(env, ctx, '05_above', S03.x, gy, S03.S);
   } else if (f < cue('s04', 'title')) {
-    pose(env, ctx, '08_point_down', S03.x, gy, S03.S);
+    // 착지는 박 위(526·574·670·718), 자세는 공중(착지 12프레임 전)에서 바뀜
+    const sw = f < c.point - 12 ? '05_above' : f < c.max - 12 ? '08_point_down' : f < 706 ? '07_point_up' : '03_left';
+    pose(env, ctx, sw, S03.x, gy, S03.S, { dy: standDy(f, [c.point, c.pm, c.max, 718], 7, 46) });
   }
 }
 function lavLeftText(ctx, f, title, body, tIn, bIn, outF) {
@@ -373,7 +378,7 @@ function s04(ctx, f) {
   const by = 970;
   const mv = ramp(f, c.cross + 2, 22, E.inOutC);
   const hx = lerp(1320, 812, mv), cx = lerp(1552, 1040, mv);
-  const fadeB = 1 - ramp(f, c.frame + 10, 14);
+  const fadeB = 1 - ramp(f, c.frame + 20, 12);
   const hb = ramp(f, c.hostBib, 12);
   bib(ctx, hx, by + (1 - E.outBack(hb)) * -50, t4.hostTag, t4.host, C.cream, -0.02, Math.min(1, hb * 2) * fadeB);
   const cb = ramp(f, c.crewBib, 16);
@@ -406,8 +411,8 @@ function s0304char(ctx, f) {
   // 03 → 04 이어지는 주인공
   const c4 = sc('s04').cues, P = A.poses, gy = gyLav();
   if (f < c4.title) return s03char(ctx, f);
-  if (f < c4.crewBib - 8) return pose(env, ctx, '03_left', S03.x, gy, S03.S);
-  if (f < c4.cross) return pose(env, ctx, '04_right', S03.x, gy, S03.S);
+  if (f < c4.crewBib - 12) return pose(env, ctx, '03_left', S03.x, gy, S03.S, { dy: standDy(f, [c4.hostBib], 7, 46) });
+  if (f < c4.cross) return pose(env, ctx, '04_right', S03.x, gy, S03.S, { dy: standDy(f, [c4.crewBib], 7, 46) });
   const stop = c4.cross + 24;
   if (f < stop) {
     const xRef = S03.x + (P['10_run_B'].foot - P['10_run_B'].dot[0]) * S03.S;
@@ -417,7 +422,7 @@ function s0304char(ctx, f) {
   const xRef0 = S03.x + (P['10_run_B'].foot - P['10_run_B'].dot[0]) * S03.S;
   const xr = runState(env, stop, c4.cross, xRef0, S03.S, S03.stride).dotX;
   const hop = sc('s05').start - 13;
-  if (f < hop) return pose(env, ctx, '03_left', xr, gy, S03.S);
+  if (f < hop) return pose(env, ctx, '03_left', xr, gy, S03.S, { dy: standDy(f, [c4.count, c4.frame], 7, 46) * (1 - inv(hop - 8, hop, f)) });
   // 뷰파인더 안으로 한 번 뛰어 들어감(정면)
   const t = inv(hop, sc('s05').start, f);
   const x = lerp(xr, PH.cx, E.inOutC(t)), g = lerp(gy, PH.cy + PH.charGy, E.inOutC(t));
@@ -484,15 +489,19 @@ function s05(ctx, f) {
   const name = f < c.freeze ? '01_front' : '07_point_up';
   if (k > 0) {
     photo(ctx, { cx: PH.cx, cy: PH.cy, rot }, k, charInPhoto(name));
-    star(ctx, 1772, 236, 44 * E.outBack(ramp(f, c.freeze + 10, 12)), C.ink, ramp(f, c.freeze + 10, 8));
+    star(ctx, 1772, 236, 44 * E.outBack(ramp(f, c.freeze + 10, 12)) * (1 + 0.22 * beatPulse(f, 4)), C.ink, ramp(f, c.freeze + 10, 8));
+    star(ctx, 1170, 260, 22 * ramp(f, c.freeze + 22, 10, E.outBack) * (0.7 + 0.5 * beatPulse(f + 12, 4)), C.track, ramp(f, c.freeze + 22, 8));
   } else {
-    pose(env, ctx, name, PH.cx, PH.cy + PH.charGy, PH.charS);
+    pose(env, ctx, name, PH.cx, PH.cy + PH.charGy, PH.charS, { dy: standDy(f, [c.examples, c.talk], 6, 40) * (1 - inv(c.freeze - 10, c.freeze, f)) });
   }
   const vb = [lerp(VF0[0], PH.cx - PH.w / 2, narrow), lerp(VF0[1], PH.cy - PH.h / 2, narrow), lerp(VF0[2], PH.cx + PH.w / 2, narrow), lerp(VF0[3], PH.cy + PH.h / 2, narrow)];
   corners(ctx, vb[0], vb[1], vb[2], vb[3], 80, 8, C.ink, 1 - k);
   // 상 카드 03 (사진 왼쪽 아래에 꽂힘) — 네 칸으로 나뉘기 전에 접힘
   const p3 = env.cardsMeta.place.card_03;
   drawCard(ctx, 'card_03', p3.cx, p3.cy, p3.h, p3.rot, flipW(f, c.freeze + 10, sc('s06').start - 9, 9));
+  // 셔터 섬광(사진이 굳는 박)
+  const fl = f >= c.freeze ? Math.exp(-(f - c.freeze) / 4) : 0;
+  if (fl > 0.01) { ctx.save(); ctx.globalAlpha = 0.6 * fl; ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H); ctx.restore(); }
 }
 const QUAD = [
   { cx: 1288, cy: 392, rot: -0.05, pose: '01_front' },
@@ -520,7 +529,9 @@ function s06(ctx, f) {
     const P = { cx: lerp(from.cx, q.cx, t), cy: lerp(from.cy, q.cy, t), s: lerp(1, QS, clamp(t)), rot: lerp(from.rot, q.rot, clamp(t)) };
     if (i === 1) continue; // 체크된 사진은 따로(맨 위)
     const fade = 1 - ramp(f, out, 14);
-    if (fade > 0) photo(ctx, P, 1, charInPhoto(q.pose), { alpha: fade * (i === 1 ? 1 : clamp(t * 3)) });
+    const si = [0, 2, 3].indexOf(i), sf = c.scan[si];
+    const hl = f >= sf && f < c.vote ? Math.exp(-(f - sf) / 9) : 0;
+    if (fade > 0) photo(ctx, P, 1, charInPhoto(q.pose), { alpha: fade * (i === 1 ? 1 : clamp(t * 3)), highlight: hl });
   }
 }
 // 체크된 사진 → 상장 (06 후반 ~ 07)
@@ -644,6 +655,7 @@ function s07(ctx, f) {
   bgInk(env, ctx);
   const top = trackBand(ctx, DARK_TRACK);
   header(env, ctx, t7.label, 'dark', ramp(f, c.certificate - 8, 12));
+  twinkles(ctx, f, [[1170, 250, 26, C.lime, 0], [1610, 300, 18, C.lav, 1], [1830, 220, 20, C.cream, 2], [1860, 600, 16, C.lav, 0], [1110, 560, 14, C.lav, 2]], ramp(f, c.certificate + 20, 14) * (1 - ramp(f, c.toSlots, 12)));
   const pa = both(f, c.certificate + 2, out, 10, 12), ta = both(f, c.certificate, out, 10, 12);
   pill(ctx, t7.pill, M, 232, { fam: FONT.bodyXB, size: 48, bg: C.lav, fg: C.ink, alpha: pa.a, dy: pa.dy });
   text(ctx, t7.title, M, 408, { fam: FONT.title, size: 150, color: C.cream, skew: SKEW, alpha: ta.a, dy: ta.dy });
@@ -710,7 +722,7 @@ function s07char(ctx, f) {
     const st = runState(env, f, stop, xRef, S07.S, S07.stride);
     return drawRun(env, ctx, st, 0, gy, S07.S, { glow: 0.9 });
   }
-  pose(env, ctx, f < c.gifticon ? '01_front' : '07_point_up', S07.x, gy, S07.S, { glow: 0.9 });
+  pose(env, ctx, f < c.gifticon - 12 ? '01_front' : '07_point_up', S07.x, gy, S07.S, { glow: 0.9, dy: standDy(f, [c.gifticon, c.ribbon], 8, 50) * (1 - ramp(f, sc('s07').end - 6, 6)) });
 }
 function s08(ctx, f) {
   const c = sc('s08').cues, t8 = T.s08;
@@ -719,18 +731,26 @@ function s08(ctx, f) {
   header(env, ctx, t8.label, 'dark', 1);
   const ta = enter(f, c.stop, 10), sa = enter(f, c.stop + 30, 10);
   text(ctx, t8.title, M, 446, { fam: FONT.title, size: 150, color: C.cream, skew: SKEW, alpha: ta.a, dy: ta.dy });
-  SLOTS.forEach(s => bigBib(ctx, s.x, s.y, 150, 1));
+  const bt = beatAt(f);
+  SLOTS.forEach((s, j) => {
+    const on = mod(bt.k, 5) === j ? Math.sin(Math.PI * bt.ph) : 0;
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(0.06 * on * (j % 2 ? 1 : -1)); ctx.translate(-s.x, -s.y);
+    bigBib(ctx, s.x, s.y - 22 * on, 150 * (1 + 0.05 * on), 1);
+    ctx.restore();
+  });
   text(ctx, t8.sub, M, 800, { fam: FONT.bodyXB, size: 64, color: C.lime, alpha: sa.a, dy: sa.dy });
   // 주인공: 멈춤(위에서) → 옆 → 등 돌려 다섯 칸을 봄
   const gy = gyDark();
   const name = f < c.side ? '05_above' : f < c.turn ? '04_right' : '02_back';
-  pose(env, ctx, name, S07.x, gy, S07.S, { glow: 0.9 });
+  pose(env, ctx, name, S07.x, gy, S07.S, { glow: 0.9, dy: standDy(f, [c.turn], 7, 44) * (1 - ramp(f, c.descend, 10)) });
 }
 
 // =====================================================================
-// 09 조건은 잠그고 힌트 날짜만
+// 09 달성 조건은?! → 쉿! → 비밀!  (F1918~2300)
 // =====================================================================
 const S09 = { S: 480, x: 1580 };
+// 박마다 하나씩 떠오르는 물음표 [x, y, 크기, 기울기]
+const QMARKS = [[1190, 290, 130, -0.16], [330, 690, 104, 0.14], [1010, 720, 128, -0.08], [1800, 300, 92, 0.2]];
 function lockIcon(ctx, x, y, t, alpha) {
   if (alpha <= 0) return;
   ctx.save(); ctx.globalAlpha *= alpha;
@@ -741,28 +761,97 @@ function lockIcon(ctx, x, y, t, alpha) {
   ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(x + 46, y + 60, 10, 0, 7); ctx.fill(); ctx.fillRect(x + 42, y + 62, 8, 24);
   ctx.restore();
 }
+function shhBubble(ctx, f, c0, out) {
+  const p = ramp(f, c0, 12, E.outBack), a = clamp(ramp(f, c0, 6)) * (1 - ramp(f, out, 12));
+  if (a <= 0) return;
+  const cx = 1150, cy = 300, w = 330, h = 200, s = p * (1 + 0.04 * beatPulse(f, 5));
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(cx, cy); ctx.scale(s, s); ctx.rotate(-0.04);
+  ctx.beginPath();
+  ctx.moveTo(-w / 2 + 30, -h / 2); ctx.lineTo(w / 2 - 30, -h / 2); ctx.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + 30);
+  ctx.lineTo(w / 2, h / 2 - 30); ctx.quadraticCurveTo(w / 2, h / 2, w / 2 - 30, h / 2);
+  ctx.lineTo(w / 2 - 60, h / 2); ctx.lineTo(w / 2 + 70, h / 2 + 92); ctx.lineTo(w / 2 - 130, h / 2);   // 꼬리 → 주인공
+  ctx.lineTo(-w / 2 + 30, h / 2); ctx.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - 30);
+  ctx.lineTo(-w / 2, -h / 2 + 30); ctx.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + 30, -h / 2); ctx.closePath();
+  ctx.fillStyle = C.ink; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = C.lav; ctx.stroke();
+  text(ctx, T.s09.shh, 0, 50, { fam: FONT.title, size: 140, color: C.lime, align: 'center', skew: SKEW });
+  ctx.restore();
+}
 function s09(ctx, f) {
   const c = sc('s09').cues, t9 = T.s09, out = c.jump + 4;
   bgInk(env, ctx);
   trackBand(ctx, DARK_TRACK);
-  header(env, ctx, t9.label, 'dark', 1, ramp(f, c.lock, 10) * (1 - ramp(f, out, 12)));
-  const la = both(f, c.lock, out, 8, 12);
-  lockIcon(ctx, M, 300, inv(c.lock, c.lock + 10, f), la.a);
-  const size = fitSize(ctx, t9.title, FONT.title, 150, 115, S09.x - 260 - 250 - 20);
-  text(ctx, t9.title, 228, 410, { fam: FONT.title, size, color: C.lime, skew: SKEW, alpha: la.a, dy: la.dy });
+  // 쉿! : 배경이 어두워지고 주인공 쪽만 밝게
+  const dim = ramp(f, c.shh, 8) * (1 - ramp(f, out, 12));
+  if (dim > 0) {
+    ctx.fillStyle = `rgba(16,14,24,${0.5 * dim})`; ctx.fillRect(0, 0, W, H);
+    const g = ctx.createRadialGradient(S09.x, 640, 0, S09.x, 640, 560);
+    g.addColorStop(0, `rgba(187,166,255,${0.2 * dim})`); g.addColorStop(1, 'rgba(187,166,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(S09.x - 560, 80, 1120, 1000);
+  }
+  header(env, ctx, t9.label, 'dark', 1, 1 - ramp(f, out, 12));
+  // 1) 달성 조건은 ?!
+  const qa = both(f, c.question, out, 10, 12);
+  const qw = text(ctx, t9.question, M, 430, { fam: FONT.title, size: 160, color: C.cream, skew: SKEW, alpha: qa.a, dy: qa.dy });
+  const gone = 1 - ramp(f, c.shh - 2, 8, E.inC);             // 쉿! 하는 순간 물음표들이 사라짐
+  const qp = ramp(f, c.qmark, 12, E.outBack);
+  if (qp > 0 && gone > 0) {
+    const bt = beatAt(f), wig = 0.12 * Math.sin(Math.PI * bt.ph) * (bt.k % 2 ? 1 : -1);
+    const x = M + qw + 30, y = 430;
+    ctx.save(); ctx.translate(x + 60, y - 60); ctx.rotate(wig); ctx.scale(qp * gone, qp * gone); ctx.translate(-(x + 60), -(y - 60));
+    text(ctx, t9.qmark, x, y + 10, { fam: FONT.title, size: 190, color: C.lime, skew: SKEW });
+    ctx.restore();
+  }
+  // 주위에 박마다 떠오르는 물음표
+  QMARKS.forEach(([x, y, size, r], i) => {
+    const p = ramp(f, c.look[i] - 6, 12, E.outBack) * gone;
+    if (p <= 0) return;
+    const fy = 10 * Math.sin((f - c.look[i]) / 9 + i);
+    ctx.save(); ctx.translate(x, y + fy); ctx.rotate(r + 0.05 * Math.sin((f + i * 7) / 11)); ctx.scale(p, p);
+    text(ctx, '?', 0, size * 0.36, { fam: FONT.en, size, color: i % 2 ? C.lav : C.cream, align: 'center', alpha: 0.85 });
+    ctx.restore();
+  });
+  // 2) 쉿!
+  shhBubble(ctx, f, c.shh, out);
+  // 3) 비밀!  (자물쇠가 내려앉으며 고리가 퍼짐)
+  const sa = both(f, c.secret, out, 4, 12);
+  if (sa.a > 0) {
+    const slam = 1 + 0.7 * (1 - E.outC(inv(c.secret, c.secret + 8, f)));
+    const pulse = 1 + 0.035 * beatPulse(f, 5) * ramp(f, c.secret + 12, 6);
+    const lx = M, ly = 548, k = 1.55;
+    ctx.save(); ctx.globalAlpha *= sa.a;
+    ctx.translate(lx + 71, ly + 82); ctx.scale(k * slam * pulse, k * slam * pulse); ctx.translate(-46, -53);
+    lockIcon(ctx, 0, 0, inv(c.secret, c.secret + 10, f), 1);
+    ctx.restore();
+    const ring = inv(c.secret + 4, c.secret + 26, f);
+    if (ring > 0 && ring < 1) {
+      ctx.save(); ctx.globalAlpha *= 1 - ring; ctx.strokeStyle = C.lime; ctx.lineWidth = 12 * (1 - ring) + 2;
+      ctx.beginPath(); ctx.arc(lx + 71, ly + 92, 60 + 520 * E.outC(ring), 0, 7); ctx.stroke(); ctx.restore();
+    }
+    const tx = lx + 190, ty = 714;
+    ctx.save(); ctx.translate(tx, ty - 70); ctx.scale(slam * pulse, slam * pulse); ctx.translate(-tx, -(ty - 70));
+    text(ctx, t9.secret, tx, ty, { fam: FONT.title, size: 200, color: C.lime, skew: SKEW, alpha: sa.a });
+    ctx.restore();
+  }
+  // 4) 상 이름만 보고 맞혀 보세요
   const ga = both(f, c.guess, out, 10, 12);
-  text(ctx, t9.guess, M, 528, { fam: FONT.bodyXB, size: 60, color: C.cream, alpha: ga.a, dy: ga.dy });
-  const h1 = both(f, c.hint1, out, 10, 12), h2 = both(f, c.hint2, out, 10, 12);
-  const p = pill(ctx, t9.hintLabel, M, 690, { fam: FONT.bodyXB, size: 50, bg: C.lav, fg: C.ink, alpha: h1.a, dy: h1.dy });
-  const HD = T.hintDates;
-  runs(ctx, [{ t: HD[0], alpha: h1.a, dy: h1.dy }, { t: '  ·  ', alpha: h2.a, dy: h2.dy, color: C.lav, fam: FONT.bodyXB, skew: 0 }, { t: HD[1], alpha: h2.a, dy: h2.dy }], M + p.w + 36, 724, { fam: FONT.title, size: 96, color: C.cream, skew: SKEW });
+  text(ctx, t9.guess, M, 850, { fam: FONT.bodyXB, size: 62, color: C.cream, alpha: ga.a, dy: ga.dy });
+  // 두근두근: 다음 장면 직전 속도선
+  streaks(ctx, f, c.build + 24, [[1000, 520, 10, 0], [1040, 380, 8, 0.15], [1066, 460, 10, 0.3]], 24);
+  streaks(ctx, f, c.stomp, [[1004, 600, 12, 0], [1036, 420, 10, 0.12], [1064, 520, 12, 0.25]], 24);
 }
 function s09char(ctx, f) {
   const c = sc('s09').cues;
   const gy = trackTop(DARK_TRACK)(S09.x) + 30;
-  if (f < c.raise) return pose(env, ctx, '02_back', S09.x, gy, S09.S, { glow: 0.9 });
-  if (f < c.guess) return pose(env, ctx, '07_point_up', S09.x, gy, S09.S, { glow: 0.9 });
-  if (f < c.stomp) return pose(env, ctx, '08_point_down', S09.x, gy, S09.S, { glow: 0.9 });
+  if (f < c.stomp) {
+    // 착지는 박 위, 자세는 공중(착지 12프레임 전)에서 바뀜
+    const seq = [[c.look[0], '03_left'], [c.look[1], '04_right'], [c.look[2], '03_left'], [c.look[3], '04_right'],
+      [c.shh, '01_front'], [c.secret, '02_back'], [c.guess, '07_point_up'], [c.build, '08_point_down']];
+    let name = '02_back';
+    for (const [cf, nm] of seq) if (f >= cf - 12) name = nm;
+    const amp = lerp(7, 24, ramp(f, c.build, c.stomp - c.build, E.inQ));
+    const dy = standDy(f, seq.map(s => s[0]), amp, 52);
+    return pose(env, ctx, name, S09.x, gy, S09.S, { glow: 0.9, dy });
+  }
   if (f < c.jump) {
     const dy = -Math.abs(Math.sin(Math.PI * (f - c.stomp) / 12)) * 26;
     return pose(env, ctx, '08_point_down', S09.x, gy, S09.S, { glow: 0.9, dy });
@@ -913,10 +1002,12 @@ function s15(ctx, f) {
     text(ctx, T.secrets[j].list, r.x + 170, r.y + 23, { fam: FONT.bodyXB, size: 64, color: C.cream, alpha: na });
   }
 }
+// 레인마다 주간 달성 현황 막대(이름·점수 없음): 일요일 칸이 열릴 때마다 조금씩 자람
+const PROG = [[330, 660, 980, 1250], [270, 560, 860, 1110], [210, 470, 760, 980]];
 function s16lanes(ctx, f, alpha = 1) {
   // 아래쪽 세 레인 + 순위 숫자(이름·점수 없음)
   if (alpha <= 0) return;
-  const f0 = sc('s16').start;
+  const f0 = sc('s16').start, tl = sc('s16').cues.tiles;
   ctx.save(); ctx.globalAlpha *= alpha;
   ctx.fillStyle = C.track; ctx.fillRect(0, 862, W, H - 862);
   ctx.fillStyle = C.cream; ctx.globalAlpha *= 0.85;
@@ -925,7 +1016,44 @@ function s16lanes(ctx, f, alpha = 1) {
   for (let j = 0; j < 3; j++) {
     const L = LANES(j);
     text(ctx, T.s16.ranks[j], M, L.y + 22, { fam: FONT.title, size: 56, color: j === 0 ? C.lime : C.cream, skew: SKEW, alpha: alpha * ramp(f, f0 - 8, 10) });
+    let len = 0;
+    tl.forEach((t0, i) => { const g = ramp(f, t0 + 4 + j * 3, 16, E.inOutC); len += g * (PROG[j][i] - (i ? PROG[j][i - 1] : 0)); });
+    if (len > 1) {
+      const x0 = 250, y = L.y + 4;
+      ctx.save(); ctx.globalAlpha *= alpha * 0.95;
+      ctx.fillStyle = j === 0 ? C.lime : C.lav;
+      ctx.beginPath(); ctx.moveTo(x0 + 6, y - 13); ctx.lineTo(x0 + len + 6, y - 13); ctx.lineTo(x0 + len - 6, y + 13); ctx.lineTo(x0 - 6, y + 13); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
   }
+}
+// 일요일 네 칸
+const TILE = i => ({ x: M + i * 236, y: 548, w: 204, h: 224 });
+function tileIcons(ctx, cx, y, g, alpha) {
+  // 달성 현황(막대 셋) + 힌트(물음표 원)
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha *= alpha;
+  ctx.fillStyle = C.lav;
+  [14, 22, 30].forEach((h, k) => { const hh = h * g; ctx.fillRect(cx - 62 + k * 18, y - hh, 12, hh); });
+  ctx.fillStyle = C.lime; ctx.beginPath(); ctx.arc(cx + 42, y - 15, 17, 0, 7); ctx.fill();
+  text(ctx, '?', cx + 42, y - 5, { fam: FONT.en, size: 28, color: C.ink, align: 'center' });
+  ctx.restore();
+}
+function sunTile(ctx, f, i, alpha) {
+  const R = TILE(i), t6 = T.s16, f0 = sc('s16').cues.tiles[i];
+  const p = ramp(f, f0, 14, E.outBack);
+  if (p <= 0 || alpha <= 0) return;
+  const last = i === 3, lit = f >= f0 ? Math.exp(-(f - f0) / 12) : 0;
+  const cx = R.x + R.w / 2, cy = R.y + R.h / 2;
+  ctx.save(); ctx.globalAlpha *= alpha * clamp(p * 2);
+  ctx.translate(cx, cy); ctx.scale(p, p); ctx.translate(-cx, -cy);
+  roundRect(ctx, R.x, R.y, R.w, R.h, 18); ctx.fillStyle = C.inkSoft; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = last ? C.lime : C.lav; ctx.fillRect(R.x, R.y, R.w, 52); ctx.restore();
+  ctx.lineWidth = 5; ctx.strokeStyle = last ? C.lime : C.lav; ctx.stroke();
+  text(ctx, t6.tileHead, cx, R.y + 40, { fam: FONT.en, size: 38, color: C.ink, align: 'center' });
+  text(ctx, t6.days[i], cx, R.y + 160, { fam: FONT.en, size: 112, color: last ? C.lime : mixColor(C.cream, C.lime, lit), align: 'center' });
+  tileIcons(ctx, cx, R.y + 208, ramp(f, f0 + 6, 12, E.outBack), 1);
+  ctx.restore();
 }
 function s16(ctx, f, opt = {}) {
   const c = sc('s16').cues, t6 = T.s16, f0 = sc('s16').start, fl = c.flip;
@@ -933,27 +1061,16 @@ function s16(ctx, f, opt = {}) {
   const gone = 1 - ramp(f, fl, 14);
   s16lanes(ctx, f, gone);
   header(env, ctx, t6.label, 'dark', 1, ramp(f, f0 - 8, 10) * gone);
-  const ta = enter(f, f0 - 12, 12);
+  const ta = enter(f, f0 - 6, 10);
   const size = fitSize(ctx, t6.title, FONT.title, 140, 115, 1240);
-  text(ctx, t6.title, M, 404, { fam: FONT.title, size, color: C.cream, skew: SKEW, alpha: ta.a * gone, dy: ta.dy });
-  // 네 날짜: 첫 프레임에 모두 보이고 밑줄만 차례로
-  const da = enter(f, f0 - 10, 10);
-  const D = t6.dates;
-  const rs = [];
-  D.forEach((d, k) => { rs.push({ t: d, color: C.lime, alpha: k === 3 ? 0 : gone }); if (k < 3) rs.push({ t: t6.sep, color: C.lav, alpha: gone }); });
-  const R = runs(ctx, rs, M, 568, { fam: FONT.bodyXB, size: 84, color: C.lime, alpha: da.a, dy: da.dy });
-  c.underlines.forEach((u, k) => {
-    const p = R.pos[k * 2];
-    const t = ramp(f, u, 12, E.inOutC);
-    if (t > 0) { ctx.save(); ctx.globalAlpha *= gone; ctx.fillStyle = C.lime; ctx.fillRect(p.x, 590, p.w * t, 8); ctx.restore(); }
-  });
-  const p30 = R.pos[6];
-  pill(ctx, t6.provisional, p30.x + p30.w / 2, 650, { fam: FONT.bodyXB, size: 48, bg: C.lav, fg: C.ink, align: 'center', alpha: da.a * gone });
-  const na = enter(f, f0 - 8, 10);
-  const nw = text(ctx, t6.note, M, 790, { fam: FONT.bodyXB, size: 60, color: C.cream, alpha: na.a * gone, dy: na.dy });
-  pill(ctx, t6.notePill, M + nw + 44, 770, { fam: FONT.bodyXB, size: 52, bg: C.lav, fg: C.ink, alpha: na.a * gone, dy: na.dy });
-  // 마지막 30 → 가운데로, 뒤집어 31
-  flip3031(ctx, f, { x: p30.x, w: p30.w, alpha: da.a });
+  text(ctx, t6.title, M, 372, { fam: FONT.title, size, color: C.cream, skew: SKEW, alpha: ta.a * gone, dy: ta.dy });
+  const ba = enter(f, c.body, 10);
+  text(ctx, t6.body, M, 470, { fam: FONT.bodyXB, size: 64, color: C.lime, alpha: ba.a * gone, dy: ba.dy });
+  for (let i = 0; i < 3; i++) sunTile(ctx, f, i, gone);
+  if (f < fl) sunTile(ctx, f, 3, 1);
+  twinkles(ctx, f, [[1130, 600, 22, C.lime, 0], [1240, 250, 16, C.lav, 1], [1080, 760, 14, C.cream, 2]], ramp(f, f0, 12) * gone);
+  // 마지막 30 칸 → 가운데 카드로 커지고, 넘기면 31
+  flip3031(ctx, f);
 }
 const S17 = { n30: { x: 390, y: 650 }, band: { cx: 1000, cy: 500, w: 700, h: 470 }, n31: { x: 1000, y: 668 } };
 function card(ctx, cx, cy, w, h, sx, fill, border, alpha) {
@@ -963,15 +1080,12 @@ function card(ctx, cx, cy, w, h, sx, fill, border, alpha) {
   if (border) { ctx.lineWidth = 5; ctx.strokeStyle = border; ctx.stroke(); }
   ctx.restore();
 }
-function flip3031(ctx, f, src) {
-  // 16의 "30일" 글자 → 가운데 카드 → 달력처럼 왼쪽으로 넘어가며 뒤의 31 카드가 드러남 → 17의 30·31
+function flip3031(ctx, f) {
+  // 16의 "30" 일요일 칸 → 가운데 카드 → 달력처럼 왼쪽으로 넘어가며 뒤의 31 카드가 드러남 → 17의 30·31
   const fl = cue('s16', 'flip'), sp = cue('s17', 'split');
-  const F = { size: 84, y: 568 };
-  if (f < fl) {
-    text(ctx, T.s16.dates[3], src.x, F.y, { fam: FONT.bodyXB, size: F.size, color: C.lime, alpha: src.alpha });
-    return;
-  }
-  const mv = ramp(f, fl + 2, 18, E.inOutC);              // 날짜 글자 → 카드(가운데)
+  if (f < fl) return;
+  const R = TILE(3), tcx = R.x + R.w / 2, tcy = R.y + R.h / 2;
+  const mv = ramp(f, fl, 18, E.inOutC);                  // 칸 → 카드(가운데)
   const fp = E.inOutC(inv(fl + 22, sp - 2, f));          // 넘기기 0→1
   const sv = ramp(f, sp, 14, E.outC);                    // 30·31 분리(17 배치)
   const cw = 420, ch = 460, cx = W / 2, cy = 520, base = 132;
@@ -986,25 +1100,31 @@ function flip3031(ctx, f, src) {
   // 30 장: 왼쪽 모서리를 축으로 넘어감. 카드 중심 = 축 + cw·cosθ/2, 보이는 폭 = cw·|cosθ|
   const cs = Math.cos(Math.PI * fp), sx = Math.max(Math.abs(cs), 0.002);
   const pivot = cx - cw / 2;
-  const tokW = measure(ctx, '30', FONT.bodyXB, F.size);
-  const k = lerp(0.2, 1, mv);                             // 카드 크기
-  const ccx = fp > 0 ? pivot + cw * cs / 2 : lerp(src.x + tokW / 2, cx, mv);
-  const ccy = lerp(F.y - 30, cy, mv);
+  const kx = lerp(R.w / cw, 1, mv), ky = lerp(R.h / ch, 1, mv);
+  const ccx = fp > 0 ? pivot + cw * cs / 2 : lerp(tcx, cx, mv);
+  const ccy = lerp(tcy, cy, mv);
   const lift = 1 + 0.06 * Math.sin(Math.PI * fp);         // 넘어가는 동안 살짝 들림
-  const cardA = ramp(f, fl + 4, 10) * (1 - sv);
+  const cardA = 1 - sv;
   if (cardA > 0) {
-    ctx.save(); ctx.globalAlpha *= cardA; ctx.translate(ccx, ccy); ctx.scale(k * sx, k * lift);
+    ctx.save(); ctx.globalAlpha *= cardA; ctx.translate(ccx, ccy); ctx.scale(kx * sx, ky * lift);
     roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 22); ctx.fillStyle = cs >= 0 ? C.inkSoft : '#231E33'; ctx.fill();
-    ctx.lineWidth = 5; ctx.strokeStyle = C.lav; ctx.stroke(); ctx.restore();
+    // 칸의 SUN 띠·아이콘은 커지며 사라짐
+    const ha = 1 - mv;
+    if (ha > 0) {
+      ctx.save(); ctx.clip(); ctx.globalAlpha *= ha; ctx.fillStyle = C.lime; ctx.fillRect(-cw / 2, -ch / 2, cw, 52 / ky); ctx.restore();
+    }
+    ctx.lineWidth = 5 / Math.max(kx, 0.3); ctx.strokeStyle = mixColor(C.lime, C.lav, mv); ctx.stroke(); ctx.restore();
+    if (1 - mv > 0) {
+      text(ctx, T.s16.tileHead, ccx, lerp(R.y + 40, cy - ch / 2 + 40, mv), { fam: FONT.en, size: 38, color: C.ink, align: 'center', alpha: (1 - mv) * cardA });
+      tileIcons(ctx, ccx, lerp(R.y + 208, cy + ch / 2 - 20, mv), 1, (1 - mv) * cardA);
+    }
   }
   // 30 숫자(뒤집혀도 거울글자가 되지 않게 폭만 줄임)
-  const nx = lerp(ccx, S17.n30.x, sv), ny = lerp(lerp(F.y, cy + base, mv), S17.n30.y, sv);
-  const nSize = lerp(lerp(F.size, 360, mv), 320, sv);
+  const nx = lerp(ccx, S17.n30.x, sv), ny = lerp(lerp(R.y + 160, cy + base, mv), S17.n30.y, sv);
+  const nSize = lerp(lerp(112, 360, mv), 320, sv);
   ctx.save(); ctx.translate(nx, ny); ctx.scale(lerp(sx, 1, sv), lerp(lift, 1, sv));
-  text(ctx, T.s17.closeNum, 0, 0, { fam: FONT.en, size: nSize, color: mixColor(C.lime, C.cream, mv), align: 'center', alpha: ramp(f, fl, 8) });
+  text(ctx, T.s17.closeNum, 0, 0, { fam: FONT.en, size: nSize, color: mixColor(C.lime, C.cream, mv), align: 'center' });
   ctx.restore();
-  // 원래 날짜 글자("30일")는 제자리에서 사라짐
-  if (f < fl + 8) text(ctx, T.s16.dates[3], src.x, F.y, { fam: FONT.bodyXB, size: F.size, color: C.lime, alpha: 1 - ramp(f, fl, 8) });
 }
 function s1516char(ctx, f) {
   const c15 = sc('s15'), c16 = sc('s16').cues;
@@ -1018,7 +1138,8 @@ function s1516char(ctx, f) {
     return;
   }
   const a = 1 - ramp(f, c16.flip, 12);
-  pose(env, ctx, f < c16.raise ? '08_point_down' : '07_point_up', x16, g16, 430, { glow: 0.9, alpha: a });
+  let k = 0; c16.poses.forEach((p, i) => { if (f >= p - 12) k = i; });
+  pose(env, ctx, k % 2 ? '07_point_up' : '08_point_down', x16, g16, 430, { glow: 0.9, alpha: a, dy: standDy(f, c16.poses.slice(1), 7, 50) });
 }
 
 // =====================================================================
@@ -1046,7 +1167,7 @@ function s17(ctx, f) {
   }
   // 30 / 31 (16에서 넘어옴)
   ctx.save(); ctx.globalAlpha *= g;
-  if (f < c.split + 14) flip3031(ctx, f, { x: 0, w: 0, alpha: 1 });
+  if (f < c.split + 14) flip3031(ctx, f);
   else {
     const b = S17.band;
     ctx.save(); ctx.translate(b.cx, b.cy); ctx.transform(1, 0, -SKEW, 1, 0, 0); ctx.fillStyle = C.lav; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.restore();
@@ -1058,6 +1179,12 @@ function s17(ctx, f) {
   text(ctx, t7.close, S17.n30.x, 790, { fam: FONT.bodyXB, size: 56, color: C.cream, align: 'center', alpha: a1.a, dy: a1.dy });
   const aw = fitSize(ctx, t7.announce, FONT.bodyXB, 60, 48, (S17C.x - 200 - S17.band.cx) * 2);
   text(ctx, t7.announce, S17.band.cx, 822, { fam: FONT.bodyXB, size: aw, color: C.lime, align: 'center', alpha: a2.a, dy: a2.dy });
+  // 결승선 통과: 꽃가루
+  ctx.save(); ctx.globalAlpha *= g;
+  confetti(ctx, f, c.confetti, S17C.finish + 22, top(S17C.finish) - 10, 48, 96);
+  confetti(ctx, f, c.confetti + 48, S17C.finish - 260, top(S17C.finish - 260) - 10, 30, 80);
+  ctx.restore();
+  twinkles(ctx, f, [[1820, 260, 20, C.lime, 0], [1480, 230, 16, C.lav, 1], [1880, 560, 14, C.cream, 2]], tin * g);
 }
 function posterRect18() {
   const h = 920, w = h * env.poster.width / env.poster.height;
@@ -1078,7 +1205,7 @@ function s17char(ctx, f) {
     const st = runState(env, f, c.point, xRef, S17C.S, S17C.stride);
     return drawRun(env, ctx, st, 0, gy, S17C.S, { glow: 0.9 });
   }
-  if (f < c.heroPose) return pose(env, ctx, '07_point_up', S17C.x, gy, S17C.S, { glow: 0.9 });
+  if (f < c.heroPose) return pose(env, ctx, '07_point_up', S17C.x, gy, S17C.S, { glow: 0.9, dy: standDy(f, [c.point + 48], 7, 50) * (1 - inv(c.heroPose - 8, c.heroPose, f)) });
   // 첫 장면의 달리기 자세(00_hero) → 포스터 속 같은 자리로 뛰어듦(16프레임), 포스터가 열리면 그림에 녹아듦
   const D0 = poseSize(env, '00_hero', S17C.S);
   const H0 = { left: S17C.x - P['00_hero'].dot[0] * D0, gy, S: S17C.S };
@@ -1135,9 +1262,11 @@ export function setup(e) {
   env = e; T = e.text; A = e.anchors;
   env.scenes = {};
   for (const s of e.timeline.scenes) env.scenes[s.id] = s;
+  if (e.timeline.beat) Object.assign(clock.beat, e.timeline.beat);
 }
 export function renderFrame(ctx, f) {
   const s = id => sc(id).start;
+  clock.f = f;
   ctx.save();
   if (f < s('s02')) {
     s01(ctx, f);

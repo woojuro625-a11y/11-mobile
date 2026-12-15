@@ -1,7 +1,7 @@
 {
   "fps": 60,
-  "width": 1920,
-  "height": 1080,
+  "width": 3840,
+  "height": 2160,
   "frames": 3456,
   "duration": 57.6,
   "audio": "source/Pace_Card_Riff.mp3",
@@ -9,7 +9,7 @@
   "scenes": [
     {
       "id": "s01",
-      "name": "포스터가 출발선이 된다",
+      "name": "가로 포스터에서 확대해 들어가기",
       "start": 0,
       "end": 190,
       "poses": [
@@ -17,9 +17,10 @@
         "06_below"
       ],
       "cues": {
-        "trackGrow": 95,
-        "star": 143,
-        "approach": 179,
+        "still": 0,
+        "pulse": 94,
+        "star": 142,
+        "approach": 166,
         "cover": 191
       }
     },
@@ -41,17 +42,9 @@
         "hero": 215,
         "run": 239,
         "public": 239,
-        "secret": 287,
-        "total": 335,
-        "ticks": [
-          347,
-          350,
-          353,
-          356,
-          359,
-          365,
-          371
-        ],
+        "secret": 263,
+        "total": 287,
+        "ticks": [347, 350, 353, 356, 359, 365, 371],
         "step": 382
       }
     },
@@ -64,7 +57,9 @@
         "09_run_A",
         "10_run_B",
         "05_above",
-        "08_point_down"
+        "08_point_down",
+        "07_point_up",
+        "03_left"
       ],
       "cues": {
         "title": 382,
@@ -94,11 +89,11 @@
         "title": 766,
         "body": 778,
         "rule": 790,
-        "hostBib": 862,
-        "crewBib": 958,
-        "cross": 990,
-        "count": 1016,
-        "frame": 1024
+        "hostBib": 838,
+        "crewBib": 886,
+        "cross": 910,
+        "count": 958,
+        "frame": 1006
       }
     },
     {
@@ -112,8 +107,8 @@
       ],
       "cues": {
         "title": 1053,
-        "examples": 1102,
-        "talk": 1150,
+        "examples": 1078,
+        "talk": 1102,
         "freeze": 1150
       }
     },
@@ -129,7 +124,8 @@
       "cues": {
         "split": 1246,
         "vote": 1342,
-        "toCertificate": 1400
+        "toCertificate": 1400,
+        "scan": [1270, 1294, 1318]
       }
     },
     {
@@ -168,21 +164,26 @@
     },
     {
       "id": "s09",
-      "name": "조건은 잠그고 힌트 날짜만",
+      "name": "달성 조건은?! 쉿, 비밀",
       "start": 1918,
       "end": 2300,
       "poses": [
         "02_back",
+        "03_left",
+        "04_right",
+        "01_front",
         "07_point_up",
         "08_point_down",
         "06_below"
       ],
       "cues": {
-        "lock": 1918,
-        "raise": 1966,
-        "hint1": 2014,
-        "hint2": 2109,
-        "guess": 2205,
+        "question": 1918,
+        "qmark": 1942,
+        "look": [1966, 1990, 2014, 2038],
+        "shh": 2062,
+        "secret": 2110,
+        "guess": 2134,
+        "build": 2206,
         "stomp": 2253,
         "jump": 2277
       }
@@ -268,13 +269,13 @@
       ],
       "cues": {
         "lanes": 2829,
-        "clearNames": 2850,
-        "toRanks": 2856
+        "clearNames": 2862,
+        "toRanks": 2864
       }
     },
     {
       "id": "s16",
-      "name": "톡방에서 중간 순위 확인",
+      "name": "매주 일요일 저녁 달성 현황과 힌트",
       "start": 2877,
       "end": 3068,
       "poses": [
@@ -282,13 +283,9 @@
         "07_point_up"
       ],
       "cues": {
-        "underlines": [
-          2877,
-          2925,
-          2973,
-          3021
-        ],
-        "raise": 2973,
+        "tiles": [2877, 2901, 2925, 2949],
+        "body": 2889,
+        "poses": [2877, 2925, 2973, 3021],
         "flip": 3030
       }
     },
@@ -308,7 +305,8 @@
         "runIn": 3094,
         "point": 3166,
         "heroPose": 3261,
-        "toPoster": 3285
+        "toPoster": 3285,
+        "confetti": 3166
       }
     },
     {
@@ -325,5 +323,19 @@
         "still": 3357
       }
     }
-  ]
+  ],
+  "design": {
+    "width": 1920,
+    "height": 1080,
+    "_note": "장면 좌표는 1920x1080 기준으로 쓰고, 렌더할 때 width/height(3840x2160=4K)에 맞춰 배율로 키웁니다."
+  },
+  "beat": {
+    "_note": "음악 박자표(150BPM). 박=24프레임, 마디=96프레임. 킥은 프레임 % 24 == 22 위치. drops=강한 타격(장면 전환 기준).",
+    "bpm": 150,
+    "period": 24,
+    "first": 22,
+    "bar": 96,
+    "barFirst": 94,
+    "drops": [382, 1246, 2302, 3070]
+  }
 }

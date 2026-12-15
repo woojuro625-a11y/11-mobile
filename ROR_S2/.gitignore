@@ -3,3 +3,4 @@ out/*
 !out/ROR_S2_SecretAwards.mp4
 private/
 *.log
+__pycache__/

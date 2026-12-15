@@ -41,13 +41,15 @@ const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = (
 const [timeline, text, anchors, cardsMeta] = await Promise.all(['data/timeline.json', 'data/text.json', 'data/anchors.json', 'data/cards.json'].map(json));
 await Promise.all(FONTS.map(async ([url, fam]) => { const ff = new FontFace(fam, `url(${url})`); await ff.load(); document.fonts.add(ff); }));
 const poster = await img('source/poster.png');
+const posterWide = await img('source/poster_wide.png');
 const poses = {};
 await Promise.all(Object.keys(anchors.poses).map(async n => { poses[n] = await img(`poses/${n}.png`); }));
 const cards = {};
 await Promise.all(cardsMeta.cards.map(async c => { try { cards[c.file] = await img(`cards/${c.file}_blind.png`); } catch { /* 카드 없음 */ } }));
 
+// 미리보기는 1920x1080(배율 1)·원본 그림으로 그립니다. 4K·고해상도 사본은 렌더(npm run render)에서 씁니다.
 const env = {
-  size: { W: timeline.width, H: timeline.height }, timeline, text, anchors, cardsMeta, poster, poses, cards,
+  scale: 1, size: { W: timeline.design.width, H: timeline.design.height }, timeline, text, anchors, cardsMeta, poster, posterWide, poses, cards,
   createCanvas: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
 };
 setup(env);
