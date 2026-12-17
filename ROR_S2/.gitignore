@@ -1,6 +1,7 @@
 node_modules/
 out/*
 !out/ROR_S2_SecretAwards_4K.mp4
+!out/ROR_S2_SecretAwards_1080p.mp4
 private/
 *.log
 __pycache__/
