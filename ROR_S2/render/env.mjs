@@ -42,10 +42,10 @@ export async function loadEnv(opt = {}) {
     anchors.poses[id] = { dot: MO.dot, ground: MO.ground, size: MO.size };
     poses[id] = await loadImage(hd ? pick(`motions_hd/${file}`, `motions/${file}`) : pick(`motions/${file}`));
   }
-  // 블라인드 처리된 카드(cards/card_0N_blind.png). 없으면 카드 없이 렌더합니다.
+  // 공개 카드 cards/card_0N.png, 시크릿 카드는 블라인드 처리본 cards/card_0N_blind.png. 없으면 카드 없이 렌더합니다.
   const cards = {};
   for (const c of cardsMeta.cards) {
-    const p = path.join(ROOT, 'cards', c.file + '_blind.png');
+    const p = path.join(ROOT, 'cards', c.file + (c.type === 'public' ? '.png' : '_blind.png'));
     if (fs.existsSync(p)) cards[c.file] = await loadImage(p);
   }
   const env = {

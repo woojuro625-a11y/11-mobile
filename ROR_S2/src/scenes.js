@@ -4,7 +4,7 @@
 import {
   W, H, C, FONT, SKEW, M, clamp, lerp, inv, mod, E, ramp, enter, leave, both, softLinear,
   measure, fitSize, text, runs, pill, bgInk, bgLav, header, star, speedLines,
-  trackTop, trackBand, trackTicks, pose, poseSize, runState, drawRun, corners, roundRect, strokePartial,
+  trackTop, trackBand, trackTicks, pose, poseSize, runState, drawRun, corners, roundRect, strokePartial, font,
   clock, beatAt, bob, hopDy, beatPulse,
 } from './core.js';
 
@@ -395,18 +395,36 @@ function s03char(ctx, f) {
     pose(env, ctx, sw, S03.x, gy, S03.S, { dy: standDy(f, [c.point, c.pm, c.max, 718], 7, 46) });
   }
 }
-function lavLeftText(ctx, f, title, body, tIn, bIn, outF) {
+// 조건 줄: 상 이름(검정 큰 제목)과 다르게 보이도록 크림색 띠 + 보라 꼬리표("조건") + 보라 글자
+// body는 문자열 한 줄 또는 줄 배열. y는 첫 줄 가운데.
+function condLine(ctx, tag, body, y, a) {
+  if (a.a <= 0.001) return;
+  const lines = Array.isArray(body) ? body : [body], LH = 62;
+  font(ctx, FONT.bodyXB, 48); const tw = ctx.measureText(tag).width;
+  font(ctx, FONT.bodyB, 52); const bw = Math.max(...lines.map(l => ctx.measureText(l).width));
+  const h = 78 + (lines.length - 1) * LH, x0 = M, tagW = tw + 40, w = tagW + 24 + bw + 30;
+  const top = y - 39;
+  const grow = E.outC(clamp(a.a * 1.15));
+  ctx.save(); ctx.globalAlpha *= a.a; ctx.translate(0, a.dy);
+  ctx.fillStyle = C.cream; roundRect(ctx, x0, top, w * grow, h, 14); ctx.fill();
+  ctx.fillStyle = C.track; roundRect(ctx, x0, top, tagW, h, 14); ctx.fill();
+  ctx.fillRect(x0 + tagW - 14, top, 14, h);
+  ctx.restore();
+  text(ctx, tag, x0 + 20, top + h / 2 + 17, { fam: FONT.bodyXB, size: 48, color: C.cream, alpha: a.a, dy: a.dy });
+  lines.forEach((l, k) => text(ctx, l, x0 + tagW + 24, y + 18 + k * LH, { fam: FONT.bodyB, size: 52, color: C.track, alpha: a.a * grow, dy: a.dy }));
+}
+function lavLeftText(ctx, f, title, body, tIn, bIn, outF, tag) {
   const a = both(f, tIn, outF, 10, 12), b = both(f, bIn, outF, 10, 12);
   const size = fitSize(ctx, title, FONT.title, 160, 115, 1060);
-  text(ctx, title, M, 410, { fam: FONT.title, size, color: C.ink, skew: SKEW, alpha: a.a, dy: a.dy });
-  text(ctx, body, M, 505, { fam: FONT.bodyXB, size: 58, color: C.ink, alpha: b.a, dy: b.dy });
+  text(ctx, title, M, 400, { fam: FONT.title, size, color: C.ink, skew: SKEW, alpha: a.a, dy: a.dy });
+  condLine(ctx, tag, body, 492, b);
 }
 function s03(ctx, f) {
   const c = sc('s03').cues, t3 = T.s03, out = cue('s04', 'title') - 14;
   bgLav(env, ctx);
   const top = trackBand(ctx, LAV_TRACK);
   header(env, ctx, t3.label, 'light', 1, 1 - ramp(f, out + 4, 10));
-  lavLeftText(ctx, f, t3.title, t3.body, c.title, c.body, out);
+  lavLeftText(ctx, f, t3.title, t3.body, c.title, c.body, out, t3.bodyTag);
   // 상 카드 01 (글과 주인공 사이)
   const pc = env.cardsMeta.place.card_01;
   drawCard(ctx, 'card_01', pc.cx, pc.cy, pc.h, pc.rot, flipW(f, c.body + 20, out - 2, 9));
@@ -414,13 +432,13 @@ function s03(ctx, f) {
   const ba = both(f, c.basis, out, 10, 12);
   if (ba.a > 0) {
     ctx.save(); ctx.globalAlpha *= ba.a; ctx.translate(0, ba.dy);
-    ctx.fillStyle = C.track; ctx.beginPath(); ctx.arc(M + 22, 572, 22, 0, 7); ctx.fill();
+    ctx.fillStyle = C.track; ctx.beginPath(); ctx.arc(M + 22, 640, 22, 0, 7); ctx.fill();
     ctx.restore();
-    strokePartial(ctx, [[M + 12, 573 + ba.dy], [M + 20, 581 + ba.dy], [M + 33, 563 + ba.dy]], ba.a, C.cream, 5);
-    text(ctx, t3.basis, M + 58, 590, { fam: FONT.bodyB, size: 48, color: C.track, alpha: ba.a, dy: ba.dy });
+    strokePartial(ctx, [[M + 12, 641 + ba.dy], [M + 20, 649 + ba.dy], [M + 33, 631 + ba.dy]], ba.a, C.cream, 5);
+    text(ctx, t3.basis, M + 58, 658, { fam: FONT.bodyB, size: 48, color: C.track, alpha: ba.a, dy: ba.dy });
   }
   // 오전 1회 + 오후 1회 = 하루 최대 2회
-  const y = 712, o = out;
+  const y = 760, o = out;
   const e1 = both(f, c.am, o), e2 = both(f, c.pm, o), e3 = both(f, c.max, o);
   let x = M;
   const p1 = pill(ctx, t3.am, x, y - 18, { fam: FONT.bodyXB, size: 50, bg: C.ink, fg: C.lime, alpha: e1.a, dy: e1.dy });
@@ -478,9 +496,9 @@ function s04(ctx, f) {
   bgLav(env, ctx);
   const top = trackBand(ctx, LAV_TRACK);
   header(env, ctx, t4.label, 'light', 1, ramp(f, c.title, 10) * (1 - ramp(f, out, 10)));
-  lavLeftText(ctx, f, t4.title, t4.body, c.title, c.body, out);
+  lavLeftText(ctx, f, t4.title, t4.body, c.title, c.body, out, t4.bodyTag);
   const ra = both(f, c.rule, out, 10, 10);
-  pill(ctx, t4.rule, M, 690, { fam: FONT.bodyXB, size: 52, bg: C.ink, fg: C.lime, alpha: ra.a, dy: ra.dy });
+  pill(ctx, t4.rule, M, 724, { fam: FONT.bodyXB, size: 52, bg: C.ink, fg: C.lime, alpha: ra.a, dy: ra.dy });
   // 상 카드 02 (주인공 오른쪽) — 뷰파인더가 커지기 전에 접힘
   const p2 = env.cardsMeta.place.card_02;
   drawCard(ctx, 'card_02', p2.cx, p2.cy, p2.h, p2.rot, flipW(f, c.body + 10, c.frame - 12, 9));
@@ -598,9 +616,9 @@ function s05(ctx, f) {
   header(env, ctx, t5.label, 'light', 1, ramp(f, c.title, 10));
   const ta = both(f, c.title, out, 8, 10);
   const size = fitSize(ctx, t5.title, FONT.title, 150, 115, 960);
-  text(ctx, t5.title, M, 410, { fam: FONT.title, size, color: C.ink, skew: SKEW, alpha: ta.a, dy: ta.dy });
+  text(ctx, t5.title, M, 400, { fam: FONT.title, size, color: C.ink, skew: SKEW, alpha: ta.a, dy: ta.dy });
   const ea = both(f, c.examples, out);
-  text(ctx, t5.body, M, 505, { fam: FONT.bodyXB, size: 56, color: C.ink, alpha: ea.a, dy: ea.dy });
+  condLine(ctx, t5.bodyTag, t5.body, 492, ea);
   const ka = both(f, c.talk, out);
   pill(ctx, t5.cta, M, 690, { fam: FONT.bodyXB, size: 52, bg: C.ink, fg: C.lime, alpha: ka.a, dy: ka.dy });
   // 뷰파인더가 좁혀짐 → 손을 들면 한 장의 사진으로 굳음
